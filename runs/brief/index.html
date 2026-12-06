@@ -1,0 +1,34 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><title>brief</title><style>
+:root{--bg:#fff;--fg:#14161A;--mu:#5F6672;--ru:#E4E6EA;--hl:#EEF3FD;--ac:#2B59C3}
+@media (prefers-color-scheme:dark){:root:not(.light){--bg:#15181E;--fg:#EFEFF1;--mu:#A3A7B0;--ru:#2A2E36;--hl:#18233A;--ac:#7EA6F7}}
+:root.dark{--bg:#15181E;--fg:#EFEFF1;--mu:#A3A7B0;--ru:#2A2E36;--hl:#18233A;--ac:#7EA6F7}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Inter,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif}
+main{max-width:1500px;margin:0 auto;padding:32px 28px 64px}
+.fig{overflow-x:auto;border:1px solid var(--ru);border-radius:10px}
+.fig svg{display:block;max-width:100%;height:auto}
+.v-dark{display:none}
+@media (prefers-color-scheme:dark){:root:not(.light) .v-light{display:none}:root:not(.light) .v-dark{display:block}}
+:root.dark .v-light{display:none}:root.dark .v-dark{display:block}
+:root.light .v-dark{display:none}:root.light .v-light{display:block}
+table{border-collapse:collapse;width:100%;margin-top:22px;font-size:14px}
+th{text-align:left;color:var(--mu);font-weight:600;border-bottom:1.5px solid var(--fg);padding:6px 10px}
+td{border-bottom:1px solid var(--ru);padding:7px 10px;vertical-align:top}
+tr.k:hover td{background:var(--hl);cursor:default}
+td.n{width:28px;font-weight:700}
+code,.ref{font-family:'JetBrains Mono',Menlo,Consolas,monospace;font-size:12.5px}
+a{color:var(--ac);text-decoration:none} a:hover{text-decoration:underline}
+.mu{color:var(--mu)} .bar{display:flex;gap:14px;align-items:center;color:var(--mu);font-size:13px;margin:6px 0 18px}
+button{font:inherit;font-size:12.5px;color:var(--fg);background:none;border:1px solid var(--ru);border-radius:6px;padding:3px 9px;cursor:pointer}
+.added td:first-child{box-shadow:inset 3px 0 #12805C}.removed td:first-child{box-shadow:inset 3px 0 #C8281E}
+.changed td:first-child{box-shadow:inset 3px 0 #B54708}.removed td{text-decoration:line-through;opacity:.7}
+.deny{color:#C8281E;font-weight:600} tr.ph td{font-size:11.5px;font-weight:700;letter-spacing:.05em;color:var(--mu);padding-top:14px}
+svg .hl{filter:drop-shadow(0 0 4px var(--ac))}
+nav a{margin-right:14px}
+</style></head><body><main><h1 style='font-size:26px'>brief</h1><div class='bar'><span></span><button id='theme'>light / dark</button></div><section style='margin:34px 0 10px'><h2 style='font-size:19px;margin:0'><a href='password-reset.html'>Password reset with a one-time link</a></h2><p style='margin:4px 0 12px'>The token is the only secret in the flow. Store its hash, expire it in minutes, delete it on use, and answer the same way whether or not the email exists.</p><div class='fig'><a href='password-reset.html'><img class='v-light' src='password-reset.svg' style='max-width:100%'><img class='v-dark' src='password-reset-dark.svg' style='max-width:100%'></a></div></section></main><script>
+document.querySelector('#theme').onclick=()=>{const r=document.documentElement;
+const dark=r.classList.contains('dark')||(!r.classList.contains('light')&&matchMedia('(prefers-color-scheme: dark)').matches);
+r.classList.toggle('dark',!dark);r.classList.toggle('light',dark)};
+document.querySelectorAll('tr.k').forEach(tr=>{const t=tr.dataset.t;
+tr.onmouseenter=()=>document.querySelectorAll('[id="L-'+t+'"],[id="D-'+t+'"]').forEach(e=>e.classList.add('hl'));
+tr.onmouseleave=()=>document.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'))});
+</script></body></html>

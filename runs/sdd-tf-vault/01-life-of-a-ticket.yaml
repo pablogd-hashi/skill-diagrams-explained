@@ -1,0 +1,276 @@
+kind: journey
+order: 1
+title: The life of a ticket
+question: What happens to an onboarding ticket on the autonomous path, and what does its PASS really mean?
+takeaway: The ticket comes back saying PASS. For PE-001 that means fmt and validate ran, and nothing else.
+note: Ticket A is the eval fixture reject-missing-namespace. Hooks and conftest were run on 6 Dec 2026
+source:
+  repo: ../../../sdd-tf-vault
+  commit: 38eace7
+
+stages:
+  - {id: jira, label: Jira}
+  - {id: agent, label: Agent}
+  - {id: validate, label: validate-change.sh}
+  - {id: hook, label: Hook}
+  - {id: review, label: Review}
+  - {id: github, label: GitHub}
+  - {id: back, label: Jira}
+
+stops:
+  - id: ticket
+    label: Ticket
+    stage: jira
+    ref: "AGENTS.md:56"
+    panels:
+      - title: Ticket A · from the eval fixtures
+        ref: "evals/golden/reject-missing-namespace/case.json:5-8"
+        lines: |
+          service_name:     auth-api
+          team:             auth
+          namespace:        (missing)
+          service_account:  auth-api
+          secret_paths:     [config]
+      - title: Ticket B · PE-001
+        ref: "evals/golden/happy-payments-api/case.json:5-9"
+        lines: |
+          service_name:     payments-api
+          team:             payments
+          namespace:        payments
+          service_account:  payments-api
+          secret_paths:     [config, db]
+    say: Two onboarding tickets move to "In Progress, agents". A has no namespace. B, PE-001, has all five fields.
+
+  - id: fields
+    label: Fields?
+    stage: agent
+    drop: A
+    ref: "AGENTS.md:61"
+    panels:
+      - title: Agents.md · guards
+        ref: "AGENTS.md:61"
+        lines: |
+          If required onboarding fields are missing,
+          comment on that ticket listing them, then stop.
+
+          Ticket A:  namespace missing    → comment, stop   × stops here
+          Ticket B:  all five present     → go on
+    say: A stops here, with a comment on its ticket. The eval for this case only reads the fixture. It never runs the agent.
+
+  - id: spec
+    label: Spec
+    stage: agent
+    ref: ".cursor/skills/create-spec/SKILL.md:33"
+    panels:
+      - title: 01-spec/spec.md
+        ref: "requests/PE-001-payments-api/01-spec/spec.md:17-23"
+        lines: |
+          R1   Service name      payments-api
+          R2   Team              payments
+          R3   K8s namespace     payments
+          R4   Service account   payments-api
+          R5   Secret paths      config, db
+      - title: check-spec hook · after every edit
+        ref: ".cursor/hooks/check-spec.sh:40-44"
+        lines: |
+          "Ticket provider" in the spec?   yes
+          R1 R2 R3 R4 R5 in the spec?      yes
+
+          → allow
+    say: Each field becomes a requirement, R1 to R5. A hook rereads the spec after every edit and refuses one that is missing any of them.
+
+  - id: plan
+    label: Plan
+    stage: agent
+    ref: ".cursor/skills/implement-change/SKILL.md:21-23"
+    panels:
+      - title: 02-plan/plan.md · input mapping
+        ref: "requests/PE-001-payments-api/02-plan/plan.md:25-31"
+        lines: |
+          R1  service_name     payments-api
+          R2  team             payments
+          R3  namespace        payments
+          R4  service_account  payments-api
+          R5  secret_paths     config, db
+      - title: 02-plan/plan.md · sign-off
+        ref: "requests/PE-001-payments-api/02-plan/plan.md:59-61"
+        lines: |
+          Platform engineer   ☑ approved
+
+          Written by the agent:
+          "plan auto-approved per ADR-001"
+    say: The plan copies the five values into module inputs. Then the agent ticks the engineer's sign-off itself.
+
+  - id: terraform
+    label: Terraform
+    stage: agent
+    ref: ".cursor/skills/implement-change/SKILL.md:25-27"
+    panels:
+      - title: 03-terraform/main.tf
+        ref: "requests/PE-001-payments-api/03-terraform/main.tf:30-40"
+        lines: |
+          module "service_onboard" {
+            source = "../../../terraform/modules/vault-service-onboard"
+
+            service_name    = "payments-api"
+            team            = "payments"
+            namespace       = "payments"
+            service_account = "payments-api"
+            secret_paths    = ["config", "db"]
+          }
+    say: One call to the shared module, with the same five values.
+
+  - id: core
+    label: Must pass
+    stage: validate
+    ref: "scripts/validate-change.sh:197-199#passes_core"
+    panels:
+      - title: validate-change.sh · the two checks that must pass
+        ref: "scripts/validate-change.sh:46-66"
+        lines: |
+          terraform fmt -check       PASS
+          terraform validate         PASS
+
+          passes_core   → yes
+    say: Two checks must pass, fmt and validate. B passes both.
+
+  - id: checks
+    label: Checks
+    stage: validate
+    ref: "scripts/validate-change.sh:201-209#no_failures"
+    panels:
+      - title: 04-validation/report.md · the other six
+        ref: "requests/PE-001-payments-api/04-validation/report.md:18-23"
+        lines: |
+          terraform test   SKIP  (no .tftest.hcl in request)
+          Terratest        SKIP  (SKIP_VAULT_TESTS=true)
+          conftest test    SKIP  (conftest not installed)
+          trivy config     PASS
+          tflint           SKIP  (not installed)
+          terraform plan   SKIP  (Vault unreachable)
+    say: Six more checks. Five were skipped, because Vault was down or the tool wasn't installed. A skip never blocks.
+
+  - id: conftest
+    at: checks
+    ref: "policies/conftest/terraform/vault_module.rego:3"
+    panels:
+      - title: conftest with the repo's policies · run 6 Dec
+        ref: "policies/conftest/terraform/vault_module.rego:1-3"
+        caption: conftest 0.71.1, on a stub plan
+        lines: |
+          $ conftest test plan.json -p policies/conftest
+          vault_module.rego:3: rego_parse_error: package expected
+          vault.rego:3: rego_parse_error: `if` keyword is required
+          … 16 errors
+          exit 1
+    say: When conftest is installed and Vault is up, it can't load the policies. So the policy check fails every time it runs.
+
+  - id: subshell
+    at: checks
+    ref: "scripts/validate-change.sh:84-97"
+    panels:
+      - title: validate-change.sh · module tests
+        ref: "scripts/validate-change.sh:86-97"
+        lines: |
+          (
+            cd terraform/modules/vault-service-onboard
+            terraform test        → FAIL
+            TFTEST_RESULT="FAIL"
+          )
+          # the ( … ) is a subshell. Outside it:
+          TFTEST_RESULT         → still "SKIP (no .tftest.hcl…)"
+    say: The module's own tests run in a subshell. What they set is gone when it closes, so a failing test still reads SKIP.
+
+  - id: verdict
+    label: Verdict
+    stage: validate
+    ref: "scripts/validate-change.sh:211-215"
+    panels:
+      - title: validate-change.sh · verdict for B
+        ref: "scripts/validate-change.sh:211-215"
+        lines: |
+          passes_core      yes
+          no_failures      yes   (nothing that ran said FAIL)
+          PLAN_RESULT      SKIP
+
+          VERDICT = "PASS (plan skipped — Vault unavailable)"
+    say: Nothing that ran failed, so B gets PASS. The plan was skipped, and the verdict says so in brackets.
+
+  - id: stop
+    label: Stop?
+    stage: hook
+    ref: ".cursor/hooks.json:22-26"
+    panels:
+      - title: stop-validate hook · when the agent stops
+        ref: ".cursor/hooks/stop-validate.sh:20"
+        lines: |
+          re.search(r"\*\*Status\*\*\s*\|\s*PASS", report)
+
+          | **Status** | PASS (plan skipped — Vault unavailable) |
+                         → match, no follow-up
+    say: When the agent tries to stop, a hook reads the Status row. It starts with PASS, so the agent is free to go on.
+
+  - id: review
+    label: Review
+    stage: review
+    ref: ".cursor/agents/reviewer.md:5"
+    panels:
+      - title: 05-review/bugbot.md
+        ref: "requests/PE-001-payments-api/05-review/bugbot.md:11-17"
+        lines: |
+          | Severity | Location | Finding         |
+          | —        | —        | No issues found |
+
+          - [x] PASS — no Critical findings; proceed to PR
+    say: A read-only reviewer and Bugbot look at the change. They find nothing, so a PR may be opened.
+
+  - id: pr
+    label: Draft PR
+    stage: github
+    ref: ".cursor/skills/open-github-pr/SKILL.md"
+    panels:
+      - title: 06-pr/metadata.json
+        ref: "requests/PE-001-payments-api/06-pr/metadata.json:2-5"
+        lines: |
+          ticket_id   PE-001
+          branch      pe/PE-001-payments-api
+          pr_url      …/pull/1
+      - title: deny-dangerous hook · run 6 Dec
+        ref: ".cursor/hooks/deny-dangerous.sh:25-30"
+        lines: |
+          gh pr merge 1             deny
+          git push origin main      deny
+          gh api …/pulls/1/merge    allow
+          terraform -chdir=… apply  allow
+    say: The agent opens a draft PR and leaves the merge to a person. The hook blocks the usual ways to merge, but not gh api.
+
+  - id: comment
+    label: Comment
+    stage: back
+    ref: "scripts/ticket-update-on-validation.sh:20"
+    panels:
+      - title: ticket-update-on-validation.sh
+        ref: "scripts/ticket-update-on-validation.sh:20"
+        lines: |
+          grep -qE "PASS" report.md || die "…refusing ticket update"
+
+          B's report      "| **Status** | PASS (plan…"   → posts
+          a FAIL report   "- [ ] PASS — proceed to…"     → posts too
+    say: The comment is meant to wait for a PASS. It greps for the word, and every report has it, so a failed run gets posted too.
+
+  - id: wrong
+    at: comment
+    ref: "requests/PE-001-payments-api/07-ticket-update/comment.md:6"
+    panels:
+      - title: What went wrong
+        ref: "requests/PE-001-payments-api/07-ticket-update/comment.md:3-6"
+        lines: |
+          Expected:  PASS after policy checks and a plan against Vault
+          Got:       PASS after fmt and validate
+
+          On the ticket:  **Validation:** PASS
+
+          conftest        can't load its policies
+          Terratest, plan need Vault, skipped
+          module tests    result lost in a subshell
+    say: The ticket says PASS. For PE-001, that means the Terraform is formatted and valid. Nothing checked the policies.

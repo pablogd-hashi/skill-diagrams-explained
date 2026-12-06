@@ -1,0 +1,32 @@
+kind: map
+order: 1
+title: What runs where, and which paths reach the data
+question: Which components can talk to each other, and why can the agent not skip the gateway?
+source:
+  repo: ../../../mcp-gateway-vault-lab
+  commit: 4359275
+takeaway: >-
+  Columns are Docker networks. The agent's network has no route to the MCP server or Postgres,
+  so every tool call must cross the gateway, and only the MCP server's AppRole can lease a database user.
+
+columns:
+  - {id: agentnet, label: agent-net and host}
+  - {id: both, label: agent-net + backend-net}
+  - {id: backend, label: backend-net only}
+
+nodes:
+  - {id: agent, label: Agent, tech: smolagents + Ollama, icon: robot, column: agentnet, ref: "agent/core.py#run_agent", focus: true}
+  - {id: tests, label: Tests, tech: pytest via 127.0.0.1, icon: beaker, column: agentnet, ref: "lab/client.py#session"}
+  - {id: gateway, label: agentgateway, tech: JWT check + rules, icon: network, column: both, ref: "gateway/config.yaml:26#mcp"}
+  - {id: vault, label: Vault, tech: identity + DB secrets, icon: vault, column: both, ref: "terraform/vault/main.tf"}
+  - {id: mcp, label: MCP server, tech: "FastMCP, 2 tools", icon: plug, column: backend, ref: "mcp-server/server.py#mcp"}
+  - {id: postgres, label: Postgres, tech: dev and prod schemas, icon: database, column: backend, ref: "seed/init/01-schema.sql"}
+
+edges:
+  - {from: agent, to: vault, label: AppRole → JWT, n: 1, ref: "lab/identity.py#agent_jwt"}
+  - {from: agent, to: gateway, label: tools/call + JWT, n: 2, ref: "agent/core.py:67#MCPClient"}
+  - {from: tests, to: gateway, label: ":13000", ref: "lab/client.py#GATEWAY_URL"}
+  - {from: gateway, to: mcp, label: + x-api-key, n: 3, ref: "gateway/config.yaml#backendAuth"}
+  - {from: mcp, to: vault, label: database/creds, n: 4, ref: "mcp-server/server.py#_lease"}
+  - {from: mcp, to: postgres, label: leased user, kind: data, n: 5, ref: "mcp-server/server.py:112#psycopg"}
+  - {from: vault, to: postgres, label: creates users, kind: data, ref: "terraform/vault/main.tf#vault_database_secret_backend_connection"}

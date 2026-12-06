@@ -1,0 +1,66 @@
+kind: flow
+id: pr-4359275-agent-identity
+title: "Change 4359275: agents prove who they are with a Vault-signed token"
+question: What does a tool call do differently after this change, and what can an agent no longer do?
+source:
+  repo: ../../../mcp-gateway-vault-lab
+  commit: 4359275
+  pr: ddf4266..4359275
+takeaway: >-
+  Before, every agent shared one static key, so the gateway could not tell agents apart and any caller could restart.
+  After, each agent trades its own AppRole for a five-minute JWT, the gateway verifies it with Vault's public keys,
+  and restart_service needs role=operator. Vault now sits on agent-net for this.
+
+lanes:
+  - {id: agent, label: Agent, tech: agent/core.py, icon: robot, ref: "agent/core.py#run_agent", focus: true}
+  - {id: vault, label: Vault, tech: now on agent-net, icon: vault, status: changed, ref: "docker-compose.yml:41#agent-net"}
+  - {id: gateway, label: agentgateway, tech: gateway/config.yaml, icon: network, ref: "gateway/config.yaml"}
+  - {id: mcp, label: MCP server, tech: unchanged, icon: plug, ref: "mcp-server/server.py"}
+
+steps:
+  - phase: Identity
+    from: agent
+    to: vault
+    status: added
+    label: AppRole login
+    note: Each agent has its own AppRole, mounted from .lab/agents/<name>.
+    ref: "lab/identity.py:33#vault_login"
+  - from: vault
+    to: agent
+    kind: return
+    status: added
+    label: JWT, 5 min
+    note: Names the agent and its role. Audience is mcp-gateway.
+    ref: "terraform/vault/main.tf:149#mcp_gateway"
+  - from: gateway
+    to: vault
+    kind: async
+    status: added
+    label: JWKS
+    note: Public keys, read when the gateway starts. The gateway holds no secret.
+    ref: "gateway/config.yaml:35#jwks"
+  - phase: Tool call
+    from: agent
+    to: gateway
+    status: changed
+    label: Bearer JWT
+    was: Bearer AGENT_KEY
+    note: The bearer token is now per agent and expires in five minutes.
+    ref: "agent/core.py:62#agent_jwt"
+  - from: gateway
+    status: changed
+    label: jwtAuth
+    was: apiKey
+    note: Checks signature, issuer, audience and expiry instead of a static key.
+    ref: "gateway/config.yaml:31#jwtAuth"
+  - from: gateway
+    status: changed
+    label: mcpAuthorization
+    was: any caller may restart
+    note: restart_service now requires role=operator from the token.
+    ref: "gateway/config.yaml:47#operator"
+  - from: gateway
+    to: mcp
+    label: + x-api-key
+    note: Unchanged. The MCP server still trusts only the gateway's upstream key.
+    ref: "gateway/config.yaml:63#backendAuth"

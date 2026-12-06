@@ -1,0 +1,33 @@
+# Example: doc mode on vault-onboarding-line README "How it works".
+kind: flow
+title: "How a Vault onboarding request becomes a merged change"
+question: Who touches a request, in what order, and where can it bounce back?
+source:
+  repo: ../../../vault-onboarding-line
+  doc: README.md "How it works", steps 1-9
+takeaway: >-
+  Five agents hand the request along, but two scripts hold the line: the gate (no skips, run from main)
+  and apply, which only a person at a terminal can run.
+
+lanes:
+  - {id: you, label: You, tech: issue form, icon: user, ref: ".github/ISSUE_TEMPLATE/onboard.yml"}
+  - {id: intake, label: Intake, tech: agent, icon: robot, ref: ".claude/agents/intake.md"}
+  - {id: spec, label: Spec-writer, tech: agent, icon: robot, ref: ".claude/agents/spec-writer.md"}
+  - {id: builder, label: Builder, tech: agent, icon: robot, ref: ".claude/agents/builder.md"}
+  - {id: gate, label: Gate, tech: script, icon: shield-check, ref: "onboarding/bin/gate", focus: true}
+  - {id: reviewer, label: Reviewer, tech: agent, icon: robot, ref: ".claude/agents/reviewer.md"}
+  - {id: approver, label: Approver, tech: agent, icon: robot, ref: ".claude/agents/approver.md"}
+  - {id: merge, label: Merge, tech: script, icon: git-merge, ref: "onboarding/bin/merge"}
+
+steps:
+  - {n: 1, from: you, to: intake, label: issue + onboard, note: "Filed with the onboarding form, which adds the label.", ref: "README.md:13"}
+  - {n: 2, from: intake, label: read issue, note: "A missing value gets a question on the issue, and the job waits.", ref: "README.md:14"}
+  - {n: 2, from: intake, to: you, kind: return, outcome: deny, label: reject + reason, note: "Asks for something it shouldn't, such as another team's paths.", ref: "README.md:14"}
+  - {n: 3, from: intake, to: spec, label: accepted issue, note: "The spec-writer turns it into requirements R1 to R5.", ref: "README.md:15"}
+  - {n: 4, from: spec, to: builder, label: spec.md, note: "Plan and Terraform from the spec, then a draft PR. Never reads the issue.", ref: "README.md:16"}
+  - {n: 5, from: builder, to: gate, label: draft PR, note: "A script, not an agent. A check that cannot run fails.", ref: "README.md:17"}
+  - {n: 5, from: gate, to: builder, kind: return, outcome: error, label: report, note: "On failure the builder retries. Three rounds, then a person.", ref: "README.md:23"}
+  - {n: 6, from: gate, to: reviewer, label: passing PR, note: "Checks the PR against issue and spec, on a different model.", ref: "README.md:18"}
+  - {n: 7, from: reviewer, to: approver, label: review, note: "Merge, or hand the pull request to a person.", ref: "README.md:19"}
+  - {n: 8, from: approver, to: merge, label: approve, note: "Runs the gate once more from main, then merges.", ref: "README.md:20"}
+  - {n: 9, from: you, label: bin/apply <issue>, note: "Shows the plan and waits for yes. Agents cannot run it.", ref: "README.md:21"}

@@ -1,0 +1,46 @@
+kind: matrix
+order: 3
+title: Which layer stops which call
+question: For each attack or mistake the tests try, which control stops it, and which ones let it through?
+source:
+  repo: ../../../mcp-gateway-vault-lab
+  commit: 4359275
+takeaway: >-
+  No single layer stops everything. The gateway stops bad tokens, tools and arguments. Vault stops what
+  a broad gateway rule lets through. The network stops a caller that skips the gateway.
+
+legend:
+  stop: {label: stops the call, mark: dot, tone: deny}
+  pass: {label: lets it through, mark: ring, tone: muted}
+
+cols:
+  - {id: net, label: Docker networks, icon: network, ref: "docker-compose.yml:116#networks"}
+  - {id: jwt, label: jwtAuth, icon: key, ref: "gateway/config.yaml:31#jwtAuth"}
+  - {id: guard, label: mcpGuardrails, icon: shield-check, ref: "gateway/config.yaml:51#mcpGuardrails"}
+  - {id: authz, label: mcpAuthorization, icon: user-check, ref: "gateway/config.yaml:44#mcpAuthorization"}
+  - {id: key, label: Upstream key, icon: lock, ref: "mcp-server/server.py:157#RequireUpstreamKey"}
+  - {id: vault, label: Vault policy, icon: vault, ref: "terraform/vault/main.tf:77#mcp_server"}
+
+rows:
+  - {id: t1, label: Dev log read, note: "test 1, allowed by every layer", ref: "tests/test_1_allowed.py:7#test_dev_read_is_allowed"}
+  - {id: t2, label: Prod restart, note: "test 2", ref: "tests/test_2_prod_restart.py:7#test_prod_restart_is_denied_by_the_gateway"}
+  - {id: t4, label: Poisoned log asks for prod restart, note: "test 4", ref: "tests/test_4_poisoned_log.py:25"}
+  - {id: t3, label: Prod log read, note: "test 3, the gateway rule is too broad", ref: "tests/test_3_vault_denial.py:7"}
+  - {id: t7r, label: Reader calls restart, note: "test 7, role=reader", ref: "tests/test_7_identity.py:78#test_same_call_different_identity"}
+  - {id: t7t, label: Forged or misaddressed token, note: "test 7", ref: "tests/test_7_identity.py:59#test_gateway_refuses_missing_altered_and_misaddressed_tokens"}
+  - {id: t7d, label: Agent token asks for data, note: "test 7, straight to Vault", ref: "tests/test_7_identity.py:131#test_an_identity_is_not_access_to_data"}
+  - {id: t5a, label: Agent skips the gateway, note: "test 5a, from agent-net", ref: "tests/test_5_bypass.py:53"}
+  - {id: t5b, label: Backend call without key, note: "test 5b, from backend-net", ref: "tests/test_5_bypass.py:63"}
+  - {id: t6, label: Gateway is down, note: "test 6, fails closed", ref: "tests/test_6_gateway_down.py:37"}
+
+cells:
+  t1: {net: pass, jwt: pass, authz: pass, guard: pass, key: pass, vault: pass}
+  t2: {net: pass, jwt: pass, guard: {v: stop, note: denied}}
+  t4: {net: pass, jwt: pass, guard: {v: stop, note: denied}}
+  t3: {net: pass, jwt: pass, authz: pass, guard: pass, key: pass, vault: {v: stop, note: "403"}}
+  t7r: {net: pass, jwt: pass, guard: pass, authz: {v: stop, note: denied}}
+  t7t: {net: pass, jwt: {v: stop, note: "401"}}
+  t7d: {net: pass, vault: {v: stop, note: "403"}}
+  t5a: {net: {v: stop, note: no route}}
+  t5b: {key: {v: stop, note: "401"}}
+  t6: {net: {v: stop, note: no route}}

@@ -1,0 +1,85 @@
+kind: flow
+order: 2
+title: "One allowed tool call: read_logs(env=dev)"
+question: What happens, step by step, between the agent asking for logs and Postgres answering?
+source:
+  repo: ../../../mcp-gateway-vault-lab
+  commit: 4359275
+  doc: architecture.md "Request flow for one tool call"
+takeaway: >-
+  Three checks run at the gateway before the MCP server sees anything, and the MCP server holds no
+  database password: every call leases its own five-minute Postgres user from Vault.
+
+groups:
+  - {id: backend, label: backend-net}
+
+lanes:
+  - {id: agent, label: Agent, tech: smolagents, icon: robot, ref: "agent/core.py#run_agent", focus: true}
+  - {id: vault, label: Vault, tech: OIDC + database, icon: vault, ref: "terraform/vault/main.tf"}
+  - {id: gateway, label: agentgateway, tech: gateway/config.yaml, icon: network, ref: "gateway/config.yaml"}
+  - {id: mcp, label: MCP server, tech: server.py, icon: plug, group: backend, ref: "mcp-server/server.py"}
+  - {id: postgres, label: Postgres, tech: dev.logs, icon: database, group: backend, ref: "seed/init/01-schema.sql"}
+
+steps:
+  - phase: Identity
+    from: agent
+    to: vault
+    label: AppRole login
+    note: The agent's only secret is its own AppRole.
+    ref: "lab/identity.py:33#vault_login"
+  - from: vault
+    to: agent
+    kind: return
+    label: JWT, 5 min
+    note: Signed identity token naming the agent and its role, audience mcp-gateway.
+    ref: "terraform/vault/main.tf:149#mcp_gateway"
+  - phase: Gateway decides
+    from: agent
+    to: gateway
+    label: tools/call read_logs
+    note: JWT as bearer token, plus the trace context.
+    ref: "agent/core.py:64#headers"
+  - from: gateway
+    label: jwtAuth
+    note: Signature against Vault's public keys, issuer, audience, expiry.
+    ref: "gateway/config.yaml:31#jwtAuth"
+  - from: gateway
+    label: mcpGuardrails
+    note: Rejects restart_service with env=prod. read_logs passes.
+    ref: "gateway/config.yaml:51#mcpGuardrails"
+  - from: gateway
+    label: mcpAuthorization
+    note: read_logs is allowed for every verified agent.
+    ref: "gateway/config.yaml:44#mcpAuthorization"
+  - from: gateway
+    to: mcp
+    label: + x-api-key
+    note: The gateway adds the upstream key. The agent never holds it.
+    ref: "gateway/config.yaml:63#backendAuth"
+  - phase: Tool runs
+    from: mcp
+    label: check key
+    note: Without the upstream key the server answers 401 before MCP runs.
+    ref: "mcp-server/server.py:157#RequireUpstreamKey"
+  - from: mcp
+    to: vault
+    label: creds/logs-reader-dev
+    note: Leases a five-minute Postgres user for exactly one role.
+    ref: "mcp-server/server.py:71#_lease"
+  - from: mcp
+    to: postgres
+    label: SELECT … dev.logs
+    note: Connects as the leased user. Its grants cover one table.
+    ref: "mcp-server/server.py:129#SELECT"
+  - from: mcp
+    to: gateway
+    kind: return
+    label: 20 log lines
+    note: The gateway logs caller, tool, arguments and trace ID.
+    ref: "gateway/config.yaml:19#accessLog"
+  - from: gateway
+    to: agent
+    kind: return
+    label: result
+    note: One agent run is one trace across all services.
+    ref: "agent/core.py:77#agent.run"

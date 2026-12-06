@@ -1,0 +1,61 @@
+kind: matrix
+order: 2
+title: When does validation say PASS?
+lede: Only fmt and validate have to pass. A check that was skipped counts as passed.
+question: Which checks actually ran behind a PASS, depending on whether Vault is up and which tools are installed?
+takeaway: The one setup where every check runs is the one that fails, because the Rego policies don't load.
+source:
+  repo: ../../../sdd-tf-vault
+  commit: 38eace7
+
+legend:
+  pass: {label: passed, mark: check, tone: ok}
+  fail: {label: failed, mark: cross, tone: deny}
+  skip: {label: skipped, mark: dash, tone: muted}
+  lost: {label: result lost, mark: half, tone: warn}
+  "PASS*": {label: "PASS (plan skipped)", mark: text, tone: warn}
+  FAIL: {label: FAIL, mark: text, tone: deny}
+
+cols:
+  - {id: up, label: Vault up, tech: every tool, icon: vault, ref: "scripts/validate-change.sh:105"}
+  - {id: down, label: Vault down, tech: every tool, icon: cloud-off, ref: "scripts/validate-change.sh:113"}
+  - {id: pe001, label: PE-001, tech: as committed, icon: file-text, ref: "requests/PE-001-payments-api/04-validation/report.md:10", focus: true}
+  - {id: bare, label: Vault down, tech: no linters, icon: alert-triangle, ref: "scripts/validate-change.sh:150"}
+
+rows:
+  - {id: fmt, label: terraform fmt, ref: "scripts/validate-change.sh:46"}
+  - {id: validate, label: terraform validate, ref: "scripts/validate-change.sh:63"}
+  - {id: tftest, label: terraform test, note: runs in a subshell, ref: "scripts/validate-change.sh:84"}
+  - {id: terratest, label: Terratest, ref: "scripts/validate-change.sh:103"}
+  - {id: conftest, label: conftest, ref: "scripts/validate-change.sh:136"}
+  - {id: trivy, label: trivy, ref: "scripts/validate-change.sh:155"}
+  - {id: tflint, label: tflint, ref: "scripts/validate-change.sh:167"}
+  - {id: plan, label: terraform plan, ref: "scripts/validate-change.sh:181"}
+  - {id: verdict, label: Verdict, ref: "scripts/validate-change.sh:211#passes_core"}
+
+cells:
+  fmt: {up: pass, down: pass, pe001: pass, bare: pass}
+  validate: {up: pass, down: pass, pe001: pass, bare: pass}
+  tftest:
+    up: lost
+    down: lost
+    pe001: {v: lost, ref: "requests/PE-001-payments-api/04-validation/report.md:18"}
+    bare: lost
+  terratest:
+    up: pass
+    down: skip
+    pe001: {v: skip, ref: "requests/PE-001-payments-api/04-validation/report.md:19"}
+    bare: skip
+  conftest:
+    up: {v: fail, note: can't load policies, ref: "policies/conftest/terraform/vault_module.rego:3"}
+    down: skip
+    pe001: {v: skip, ref: "requests/PE-001-payments-api/04-validation/report.md:20"}
+    bare: skip
+  trivy: {up: pass, down: pass, pe001: pass, bare: skip}
+  tflint: {up: pass, down: pass, pe001: skip, bare: skip}
+  plan: {up: pass, down: skip, pe001: skip, bare: skip}
+  verdict:
+    up: FAIL
+    down: "PASS*"
+    pe001: {v: "PASS*", ref: "requests/PE-001-payments-api/04-validation/report.md:10"}
+    bare: "PASS*"
