@@ -11,7 +11,7 @@
 
 | Reader question | Kind | Shape |
 |---|---|---|
-| What happens, step by step, when X? | `flow` | Lanes are the actors that take part; steps are numbered calls, checks and replies. Notes say why each step matters. |
+| What happens, step by step, when X? | `flow` | Lanes are the actors that take part; steps are numbered calls, checks and replies with short labels. The numbered key says why each step matters. |
 | What runs where, and who can reach whom? | `map` | Columns carry meaning: network zones, trust levels, layers, or stages. Edges are labelled with what crosses them. |
 | Which control stops which call? Who reads and writes which store? Which tests cover which path? | `matrix` | Rows are scenarios or components, columns are controls, stores or paths, cells are marks with an optional short note (`403`, `R/W`). |
 | What does one item look like at each stage, and where can it be stopped or slip through? | `journey` | Follow one real item (a ticket, a record, an order, a request) down a numbered spine of stations. At each station show its **actual shape** there (an excerpt of the real file or payload, with the field that matters highlighted), the exits where it can be stopped or sent back, and the **holes** where it gets through when it should not. |
@@ -31,16 +31,14 @@ Set `order:` so the index reads top-down. The takeaway of each figure should be 
 
 ### The life of one item (journey)
 
-The strongest figure for any pipeline: data platforms, delivery workflows, agent factories, request handling. It is told one stop at a time, like a slide: a rail on top shows where the item is, one or two excerpts show the code working on the item's real values, and one sentence says what happened to it.
+For pipelines: anything where one thing (a request, a record, a ticket, a job) passes through stages that change it, stop it or let it through. The idea is to follow a real item, not to describe the stages.
 
-1. Pick **real items** with artifacts in the repo: a committed example, a golden test case, a fixture. Two items are better than one when one of them is dropped early (A is a bot, B is a person; A is missing a field, B is complete). Never invent one when a real one exists.
-2. The rail: 8 to 14 stops, grouped under the component that runs them (`stages`). A stop label is one word or a question: `Bot?`, `Dedupe`, `Fields?`, `Verdict`. Mark model or agent calls with `call: true`.
-3. Each excerpt shows the work done on the item, not the file. Quote the rule, then apply it to the item's values:
-   `Event A: "dependabot[bot]"  → deleted()   × stops here`. Keep columns aligned. Cut to the lines that matter.
-4. `say`: one or two short sentences about the item. "B hasn't been seen before, so it isn't a repeat." Not a description of the component.
-5. To make a second point at the same stop (a hole you found, a second run), add a frame with `at: <stop>` instead of putting more text on the first.
-6. End with a frame titled `What went wrong` (Expected / Got) when the item comes out wrong, at the last stop.
-7. Holes are frames too. Find them by reading what each guard really checks, and **run it** when you safely can (feed the hook the command, run the checker on a failing input). Say in the footnote what was run and when.
+1. Follow something real that the repo already has: a committed example, a golden test, a fixture, a recorded run. If two items behave differently at some stage, showing both often says more than either alone.
+2. Decide the stops from what happens to the item, not from the component list. A stop belongs in the figure when the item changes there, or could be stopped there.
+3. At each stop, show the evidence rather than describing it: the rule as it is written and what it does to this item's values. Cut excerpts to the lines that make the point.
+4. One point per view. When a stop has a second thing to say (something you found, a second run), give it its own view instead of adding text to the first.
+5. When you claim a guard stops or misses something, run it on that input if you safely can, and say what was run and when.
+6. Choose the form for this repo. A flow with a phase per stage is usually enough. Frames (`kind: journey`) suit a long path where each stop needs its own excerpt. Do not reuse the shape of an earlier figure, or of a reference someone showed you, because it worked there.
 
 ### PR (one figure, sometimes two)
 
@@ -63,20 +61,24 @@ The strongest figure for any pipeline: data platforms, delivery workflows, agent
 
 ## Voice
 
-Write the way the person who built it would explain it to a colleague at a whiteboard. Not ELI5, and not a report. The figure is read, so every word costs.
+The reader should feel a person who knows the system made this. Not simplified for a beginner, and not a report.
 
-- Say what happened, with the item's own values: "A was opened by a bot, so Connect drops it here." Not "The filtering stage ensures that automated contributions are excluded."
-- One sentence per thing. Two short sentences beat one long one with a semicolon.
-- Arrows (`→`) belong inside excerpts, where they mean "becomes". In prose, use words.
-- No labels on everything. A box needs a name; it rarely needs a subtitle, a note and a status as well. If the excerpt shows it, don't also say it.
-- A title is a short noun phrase or a plain question: "GitHub rate limit", "Why this way?", "The life of a ticket". The `question` stays in the spec to keep the figure honest; it is not printed. Print a `lede` only when it is a fact the reader needs first.
-- `check` runs a voice lint on prose fields: arrows, semicolons, em dashes and filler words ("ensure", "leverage", "robust", "seamless", "crucial"…). Fix every hit.
+- Say what happened, to what, in plain words. Prefer the system's own values and names over abstractions.
+- Let the evidence carry the point. If an excerpt or a mark already shows it, don't also say it.
+- Less is more. A box needs a name; it rarely also needs a subtitle, a note and a status. Text that explains belongs in the numbered key, not on the drawing.
+- One topic per figure, and clear sections inside it (phases, columns). If a figure answers two questions, make two figures.
+- One sentence per thing. Two short sentences beat one long one.
+- Arrows belong inside excerpts. In prose, use words.
+- Titles name the subject. The `question` stays in the spec to keep the figure honest and is not printed. Print a `lede` only when it is a fact the reader needs first.
+- References someone shows you are for taste. Work out why they work and apply that. Never copy their layout, phrasing or examples into a figure or into this skill.
+- `check` runs a voice lint on prose fields: arrows, semicolons, em dashes and filler words. Fix every hit, then read the figure once as a stranger would.
 
 ## Content rules
 
 - Labels of lanes, nodes and columns: one to three words, the source's own names.
 - Step and edge labels: a verb, a call or an identifier (`POST /reset`, `creds/logs-reader-dev`, `approve`). Identifiers render in mono automatically.
-- Notes: only where the figure would be wrong without one. One sentence, under 18 words, saying why the step matters. "Leases a five-minute Postgres user for exactly one role" beats "Calls Vault".
+- The figure carries names, numbers and short labels. Notes go to the numbered key under it (`notes: key`, the default), like the numbered list beside a figure in a document. Write a note only where the key would be wrong without it.
+- Notes: one sentence, under 18 words, saying why the step matters. "Leases a five-minute Postgres user for exactly one role" beats "Calls Vault".
 - `outcome: deny` for a call that is refused, and `outcome: error` for a failure that loops back. Keep these to the steps that show a decision.
 - `focus: true` on the one lane or node the question is about. Only one.
 - Budgets: 8 lanes, 14 steps, 14 nodes, 16 edges, 12 rows, 8 columns. Past that, split the figure.

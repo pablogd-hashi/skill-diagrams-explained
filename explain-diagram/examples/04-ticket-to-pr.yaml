@@ -1,0 +1,86 @@
+# Example: repo mode on sdd-tf-vault, an agent pipeline. source.repo resolves relative to this file, so check/build from runs/.
+kind: flow
+order: 1
+title: From ticket to draft PR
+question: What does the agent do with an onboarding ticket, what does each step write, and where does a person come in?
+takeaway: The agent writes every artifact and opens a draft PR. A person only merges.
+source:
+  repo: ../../../sdd-tf-vault
+  commit: 38eace7
+
+lanes:
+  - {id: jira, label: Jira, icon: jira, ref: "AGENTS.md:56"}
+  - {id: agent, label: Cloud agent, tech: skills, icon: robot, ref: "AGENTS.md:24", focus: true}
+  - {id: hooks, label: Hooks, tech: .cursor/hooks.json, icon: shield, ref: ".cursor/hooks.json"}
+  - {id: validate, label: validate-change.sh, icon: terminal, ref: "scripts/validate-change.sh"}
+  - {id: github, label: GitHub, icon: github, ref: ".cursor/skills/open-github-pr/SKILL.md"}
+
+steps:
+  - phase: Spec
+    from: jira
+    to: agent
+    label: In Progress, agents
+    note: The status change starts the run. The agent reads the live ticket.
+    ref: "AGENTS.md:56"
+  - from: agent
+    to: jira
+    kind: return
+    outcome: deny
+    label: field missing
+    note: A ticket without all five fields gets a comment and the run stops.
+    ref: "AGENTS.md:61"
+  - from: agent
+    label: 01-spec/spec.md
+    note: Each ticket field becomes a requirement, R1 to R5.
+    ref: ".cursor/skills/create-spec/SKILL.md:33"
+  - from: hooks
+    label: check-spec
+    note: After every edit. Refuses a spec without R1 to R5 or the ticket provider.
+    ref: ".cursor/hooks/check-spec.sh:42"
+
+  - phase: Build
+    from: agent
+    label: 02-plan, 03-terraform
+    note: The agent ticks the engineer's sign-off on the plan itself.
+    ref: ".cursor/skills/implement-change/SKILL.md:23"
+
+  - phase: Validate
+    from: agent
+    to: validate
+    label: validate-change.sh PE-001
+    ref: ".cursor/skills/validate-change/SKILL.md"
+  - from: validate
+    label: 8 checks
+    note: Only fmt and validate must pass. A skipped check counts as passed.
+    ref: "scripts/validate-change.sh:211"
+  - from: validate
+    to: agent
+    kind: return
+    label: 04-validation/report.md
+    note: PE-001 came back "PASS (plan skipped)" with five of eight checks skipped.
+    ref: "requests/PE-001-payments-api/04-validation/report.md:10"
+  - from: hooks
+    label: stop-validate
+    note: When the agent stops, sends it back unless the report says PASS.
+    ref: ".cursor/hooks/stop-validate.sh:20"
+
+  - phase: Ship
+    from: agent
+    label: 05-review
+    note: A read-only reviewer, then Bugbot. A Critical finding means no PR.
+    ref: ".cursor/skills/bugbot-review/SKILL.md:39"
+  - from: agent
+    to: github
+    label: draft PR
+    ref: "requests/PE-001-payments-api/06-pr/metadata.json:4"
+  - from: agent
+    to: github
+    outcome: deny
+    label: gh pr merge
+    note: Refused by deny-dangerous. gh api …/merge is not.
+    ref: ".cursor/hooks/deny-dangerous.sh:25"
+  - from: agent
+    to: jira
+    label: "Validation: PASS"
+    note: Posted after any report, because the check only greps for the word PASS.
+    ref: "scripts/ticket-update-on-validation.sh:20"

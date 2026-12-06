@@ -29,6 +29,8 @@ source:
 ## flow
 
 ```yaml
+notes: key                    # default: notes go to the numbered key (HTML, Markdown), not on the figure.
+                              # `figure` adds a notes column to the drawing. Use it rarely.
 groups:                       # optional boundaries over adjacent lanes
   - {id: backend, label: backend-net}
 lanes:                        # left to right
@@ -105,7 +107,7 @@ stops:                        # one frame each, in order
 
           Ticket A:  namespace missing   → comment, stop   × stops here
           Ticket B:  all five present    → go on
-    say: A stops here, with a comment on its ticket.
+    say: The incomplete ticket stops here, with a comment.
   - id: conftest
     at: checks                # a second frame at an existing stop; adds no rail point
     panels: [...]

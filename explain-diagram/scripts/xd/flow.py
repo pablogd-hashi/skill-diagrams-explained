@@ -71,8 +71,11 @@ def render(spec, p, linker):
     for g in gaps:
         xs.append(xs[-1] + g)
     last_half = max(hw[-1] / 2 + (16 if lanes[-1].get("group") else 0), right_ext)
+    # Notes live in the numbered key (HTML, Markdown) unless the spec asks for them on the figure:
+    # the drawing keeps names, numbers and short labels only.
+    on_fig = spec.get("notes", "key") == "figure"
     notes_x = xs[-1] + last_half + 44
-    width = notes_x + NOTE_W + 30 + M
+    width = (notes_x + NOTE_W + 30 + M) if on_fig else (xs[-1] + last_half + M + 20)
 
     # ---- header
     y = header_block(c, spec, M, M - 6, width - 2 * M)
@@ -91,8 +94,8 @@ def render(spec, p, linker):
             rows.append(("phase", s["phase"], cy))
             cy += 36
         note = s.get("note", "")
-        nl = wrap(note, NOTE_W - 28, 13, 400, max_lines=3) if note else []
-        extra = 1 if (s.get("ref") or s.get("was")) else 0
+        nl = wrap(note, NOTE_W - 28, 13, 400, max_lines=3) if (note and on_fig) else []
+        extra = 1 if on_fig and (s.get("ref") or s.get("was")) else 0
         h = max(ROW_MIN, 18 * len(nl) + 17 * extra + 18)
         if s.get("status") != "removed":
             num += 1
@@ -198,6 +201,9 @@ def render(spec, p, linker):
         inner += c.badge(k, xs[a], ay, fill=bfill, color=p["bg"] if bfill else None)
         c.shapes.append((f"{sid}-badge", xs[a] - 10, ay - 10, xs[a] + 10, ay + 10))
 
+        if not on_fig:
+            c.group(sid, inner, linker(s.get("ref")), s.get("ref"))
+            continue
         # note column
         nx = notes_x
         inner += c.badge(k, nx + 10, ry + 17, fill=bfill, color=p["bg"] if bfill else None)

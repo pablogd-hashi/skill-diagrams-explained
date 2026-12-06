@@ -13,7 +13,7 @@ Everything the skill needs is next to this file:
 |---|---|
 | `reference/figures.md` | Which figure answers which question, playbooks for repo, PR, doc and brief, content rules, review checklist. **Read before choosing figures.** |
 | `reference/format.md` | The spec format (the universal source), every field, refs, outputs. **Read before writing a spec.** |
-| `examples/*.yaml` | Seven reviewed specs: map, flow, matrix, journey, PR delta, doc, brief. Read the closest one. |
+| `examples/*.yaml` | Reviewed specs: map, flows, matrices, PR delta, doc, brief. Read the closest one. |
 | `scripts/explain_diagram.py` | The CLI: `scan`, `pr`, `outline`, `build`, `check`, `index`, `icons`. Python 3.9+, PyYAML. |
 
 ## Invocation

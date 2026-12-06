@@ -14,7 +14,7 @@ BUDGET = {"stops": 18, "lanes": 8, "steps": 14, "nodes": 14, "edges": 16, "rows"
 KEYS = {
     "top": {"kind", "id", "title", "question", "source", "takeaway", "alt", "theme", "order", "layout", "align",
             "lanes", "steps", "groups", "rows", "cols", "cells", "legend", "columns", "nodes", "edges",
-            "stages", "stops", "note", "lede"},
+            "stages", "stops", "note", "lede", "notes"},
     "stage": {"id", "label"},
     "stop": {"id", "label", "stage", "call", "panels", "say", "drop", "at", "ref"},
     "lane": {"id", "label", "tech", "icon", "group", "ref", "focus", "status", "note"},
