@@ -1,0 +1,43 @@
+figure:
+  stem: how-it-works
+  title: "How explorable-code turns a source into a page"
+  alt: >-
+    Left to right. You give a repository, a pull request, a video URL, a web page or a concept. The explorable.py
+    tool fetches the source or the transcript into a source folder. The behaviour is then recorded by running it,
+    or modelled and tested. The kit builds one index.html, and the check command lints it.
+  width: 1600
+  height: 384
+
+elements:
+  - header: {x: 40, w: 330, label: You give}
+  - header: {x: 430, w: 320, label: Intake}
+  - header: {x: 810, w: 330, label: Evidence}
+  - header: {x: 1200, w: 360, label: Page}
+
+  - container: {name: cli, x: 450, y: 110, w: 280, h: 240, icon: terminal-screen, label: explorable.py}
+
+  - conn: {name: give, pts: [[324, 144], [450, 144]], label: URL or path, at: [387, 130], label_anchor: middle, to: cli}
+  - conn: {name: to-evidence, pts: [[730, 144], [856, 144]], from: cli, to: run}
+  - conn: {name: to-kit, pts: [[1064, 144], [1236, 144]], label: build, at: [1150, 130], label_anchor: middle, from: model, to: kit}
+  - conn: {name: to-page, pts: [[1284, 144], [1370, 144]], from: kit, to: page}
+  - conn: {name: lint, pts: [[1455, 172], [1455, 250]], dotted: true, from: page, to: check}
+  - conn: {name: tests-pass, pts: [[984, 274], [1431, 274]], label: tests pass, at: [1207, 260], label_anchor: middle, dotted: true, from: tests, to: check}
+
+  - tile: {name: repo, cx: 100, y: 120, icon: git-repo, caption: Repository, badge: 1}
+  - tile: {name: pr, cx: 200, y: 120, icon: git-pull-request, caption: Pull request}
+  - tile: {name: video, cx: 300, y: 120, icon: film, caption: Video URL}
+  - tile: {name: web, cx: 150, y: 250, icon: globe, caption: Web page}
+  - tile: {name: concept, cx: 250, y: 250, icon: file-text, caption: Concept}
+
+  - tile: {name: fetch, cx: 530, y: 150, icon: download, caption: fetch}
+  - tile: {name: transcript, cx: 650, y: 150, icon: closed-caption, caption: transcript}
+  - tile: {name: source, cx: 590, y: 250, icon: folder, caption: source/, badge: 2}
+
+  - tile: {name: run, cx: 880, y: 120, icon: beaker, caption: Recorded, badge: 3}
+  - tile: {name: model, cx: 1040, y: 120, icon: code, caption: Modelled}
+  - tile: {name: tests, cx: 960, y: 250, icon: check-circle, caption: Tests}
+
+  - tile: {name: kit, cx: 1260, y: 120, icon: layers, caption: Kit}
+  - box: {name: page, x: 1370, y: 116, w: 170, h: 56, label: index.html, fill: black, mono: true}
+  - badge: {x: 1540, y: 116, k: 4}
+  - tile: {name: check, cx: 1455, y: 250, icon: shield-check, caption: check, badge: 5}

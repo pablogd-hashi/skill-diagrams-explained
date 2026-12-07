@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vault policy: what a token can reach</title>
+<style id="kit">
+/* explorable-code kit: one figure vocabulary as HTML and CSS.
+   Tiles, badges, column headers, connectors with an open circle and an arrowhead, dashed boundaries, black outcome
+   boxes, a numbered key. Black, white and grey. Red only for a refusal or a failure. */
+:root{
+  --bg:#FFFFFF;--text:#000000;--muted:#656A76;--line:#3B3D45;--stroke:#C2C5CB;--tile:#FFFFFF;--faint:#F1F2F3;
+  --black:#000000;--ontext:#FFFFFF;--deny:#C8281E;
+  --sans:Inter,"Helvetica Neue",Helvetica,Arial,sans-serif;
+  --mono:"JetBrains Mono","SF Mono",Menlo,Consolas,monospace;
+  --t-xs:clamp(11.5px,.25vw + 10.5px,13px);--t-s:clamp(13px,.3vw + 11.5px,14.5px);--t-m:clamp(14.5px,.35vw + 12.5px,16px);
+  --t-l:clamp(16px,.5vw + 13px,19px);--t-xl:clamp(20px,1.1vw + 14px,26px);--t-xxl:clamp(30px,2.6vw + 16px,48px);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#15181E;--text:#EFEFF1;--muted:#A3A7B0;--line:#C2C5CB;--stroke:#4C515C;--tile:#1B1F26;--faint:#1F242C;
+  --black:#EFEFF1;--ontext:#15181E;--deny:#F97066}}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;min-height:100dvh;color:var(--text);font:400 var(--t-m)/1.45 var(--sans)}
+main{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,36px) clamp(14px,2.5vw,30px) 48px}
+h1{font:500 var(--t-xl)/1.2 var(--sans);margin:0 0 clamp(14px,2vw,24px)}
+code,.mono{font-family:var(--mono);font-size:.93em}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* column header: a rule with the label under it */
+.head{border-top:2px solid var(--text);padding-top:6px;font:500 var(--t-m)/1.2 var(--sans)}
+
+/* icon tile with a caption under it */
+.tile{display:inline-flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;position:relative;text-align:center;font:400 var(--t-s)/1.2 var(--sans)}
+.tile .sq{width:48px;height:48px;display:grid;place-items:center;background:var(--tile);border:1.2px solid var(--stroke);border-radius:3px}
+.tile svg{width:24px;height:24px;display:block}
+.tile.on .sq{background:var(--black);border-color:var(--black);color:var(--ontext)}
+.tile.off .sq{border-style:dashed;border-color:var(--deny);color:var(--muted)}
+.tile.off{color:var(--deny)}
+.tile .badge{position:absolute;top:-9px;left:calc(50% + 15px)}
+button.tile:hover .sq{border-color:var(--text)}
+
+/* numbered badge and the key it points into */
+.badge{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--black);color:var(--ontext);font:700 12px/1 var(--sans);flex:none}
+.key{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.key li{display:flex;gap:10px;align-items:baseline;padding:4px 6px;font-size:var(--t-m)}
+.key li .badge{transform:translateY(3px)}
+.key li.later{color:var(--stroke)}
+.key li.later .badge{background:var(--stroke)}
+.key li.now{background:var(--faint)}
+.key li.fail{color:var(--deny)}
+.key li.fail .badge{background:var(--deny)}
+.key button{background:none;border:0;padding:0;text-align:left;display:flex;gap:10px;align-items:baseline;width:100%}
+
+/* connector: open circle at the start, arrowhead at the end, a short label on it */
+.conn{position:relative;display:block;height:22px;min-width:48px;font:var(--t-xs)/1 var(--mono);color:var(--line);text-align:center;white-space:nowrap}
+.conn::before{content:"";position:absolute;left:7px;right:7px;top:16px;border-top:1.5px solid currentColor}
+.conn i{font-style:normal;position:relative;top:-1px;color:var(--text)}
+.conn b{position:absolute;top:12.5px;width:8px;height:8px;border:1.5px solid currentColor;border-radius:50%;background:var(--bg)}
+.conn s{position:absolute;top:11.5px;border:5.5px solid transparent}
+.conn.r b{left:0}.conn.r s{right:-3px;border-left:8px solid currentColor;border-right:0}
+.conn.l b{right:0}.conn.l s{left:-3px;border-right:8px solid currentColor;border-left:0}
+.conn.dot::before{border-top-style:dotted;border-top-width:2px}
+.conn.idle{color:var(--stroke)}.conn.idle i{color:var(--stroke)}
+.conn.fail{color:var(--deny)}.conn.fail i{color:var(--deny)}
+
+/* containers and boundaries: label sits on the top border */
+.box{position:relative;border:1.2px solid var(--stroke);border-radius:3px;padding:18px 14px 12px}
+.box>.lab{position:absolute;top:-.72em;left:12px;background:var(--bg);padding:0 6px;font:500 var(--t-s)/1.4 var(--sans)}
+.box.dash{border:1.2px dashed var(--muted)}
+.box.dash>.lab{color:var(--muted);font-weight:400}
+
+/* outcome: solid black when it happened, outlined when it did not */
+.out{display:inline-block;padding:7px 14px;border-radius:3px;background:var(--black);color:var(--ontext);border:1.5px solid var(--black);font:500 var(--t-m)/1.2 var(--sans)}
+.out.no{background:none;color:var(--deny);border-color:var(--deny)}
+.out.idle{background:none;color:var(--muted);border-color:var(--stroke)}
+
+/* controls */
+.btn{background:var(--tile);border:1.2px solid var(--stroke);border-radius:3px;padding:5px 11px;font:400 var(--t-s)/1.2 var(--sans)}
+.btn:hover{border-color:var(--text)}
+.btn[aria-pressed="true"]{background:var(--black);border-color:var(--black);color:var(--ontext)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.mono{font-family:var(--mono)}
+.seg{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.lbl{color:var(--muted);font-size:var(--t-s)}
+
+/* source listing */
+.src{margin:0;padding:0;list-style:none;font:var(--t-s)/2 var(--mono);white-space:pre}
+.src li{display:flex;gap:10px;padding:0 8px 0 4px;border-left:2px solid transparent;align-items:center}
+.src .n{color:var(--muted);width:2ch;text-align:right;flex:none}
+.src li.skip{color:var(--stroke)}.src li.skip .n{color:var(--stroke)}
+.src li.now{background:var(--faint);border-left-color:var(--text)}
+.src li.fail{color:var(--deny)}
+.src .badges{display:inline-flex;gap:3px;margin-left:auto;padding-left:10px}
+pre.mono{font:var(--t-s)/1.6 var(--mono);margin:0;white-space:pre-wrap;word-break:break-word}
+
+/* the one line under a figure */
+.note{border-top:1px solid var(--stroke);margin-top:clamp(18px,3vw,30px);padding-top:8px;color:var(--muted);font-size:var(--t-s);max-width:none}
+details.note summary{cursor:pointer}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+<style>
+.fig{display:grid;grid-template-columns:auto minmax(0,1.2fr) minmax(0,1fr);gap:26px 30px;align-items:start;margin-top:6px}
+.who{display:grid;gap:18px;justify-items:center;padding-top:14px}
+table{border-collapse:collapse;width:100%;font:var(--t-s) var(--mono)}
+th{font:400 var(--t-xs) var(--sans);color:var(--muted);padding:0 0 4px;text-align:center}
+td{padding:0;height:clamp(30px,2.6vw,36px)}
+td.p{white-space:pre}
+td.p small{font:var(--t-xs) var(--sans);color:var(--muted)}
+tr.reach td{background:var(--faint)}
+tr.reach td:first-child{box-shadow:inset 2px 0 0 var(--text)}
+td.c{text-align:center;width:58px}
+td.c button{width:48px;height:26px;border-radius:3px;border:1.5px solid transparent;background:none;font:inherit;padding:0}
+td.c .s200{background:var(--black);color:var(--ontext);border-color:var(--black)}
+td.c .s403{color:var(--deny)}
+td.c .s404{border:1.5px dashed var(--muted)}
+td.c button[aria-pressed="true"]{outline:2px solid var(--text);outline-offset:2px}
+.hcl .st{display:block;padding:2px 6px;border-left:2px solid transparent}
+.hcl .st.hit{background:var(--faint);border-left-color:var(--text)}
+.hcl .cm{color:var(--muted)}
+.hcl button{font:inherit;background:var(--tile);border:1.2px solid var(--text);border-radius:3px;padding:0 4px}
+.why{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 24px;margin-top:22px;align-items:start}
+.req{font:var(--t-s) var(--mono);margin:0 0 6px;word-break:break-all}
+.extra{margin:6px 0 0 6px;color:var(--muted);font-size:var(--t-s)}
+@media (max-width:860px){.fig{grid-template-columns:1fr}.who{grid-auto-flow:column;justify-content:start;padding:0}.why{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>Vault policy: what a token can reach</h1>
+
+<div class="fig">
+  <div class="who" id="who" role="group" aria-label="Token"></div>
+  <div class="box"><span class="lab">secret/ <span class="mono">kv v2</span></span>
+    <table aria-label="HTTP status for each secret and operation">
+      <thead><tr><th></th><th scope="col">read</th><th scope="col">list</th><th scope="col">write</th><th scope="col">delete</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <div class="box"><span class="lab" id="pol-name"></span><pre class="mono hcl" id="pol"></pre></div>
+</div>
+
+<div class="why" aria-live="polite">
+  <span class="out" id="status"></span>
+  <div>
+    <p class="req" id="req"></p>
+    <ol class="key" id="key"></ol>
+    <p class="extra" id="extra"></p>
+  </div>
+</div>
+
+<p class="note" id="note"></p>
+</main>
+
+<script id="icons" type="application/json" data-need="key">{"key":[["M15.328 1c2.049 0 3.98.799 5.429 2.247a7.72 7.72 0 0 1 2.177 6.444l-.001.001a7.73 7.73 0 0 1-3.8 5.642 7.7 7.7 0 0 1-3.812 1.013 7.7 7.7 0 0 1-2.551-.438l-1.04 1.04c-.226.236-.54.37-.865.37H9.601v1.088c-.008.35-.146.676-.383.927l-.007.007a1.36 1.36 0 0 1-.97.408H7.155v1.22c.01.323-.11.63-.33.867l-.945.944a.75.75 0 0 1-.53.22H1.75a.75.75 0 0 1-.75-.75v-3.616c0-.199.08-.39.22-.53l6.869-6.868a7.72 7.72 0 0 1 .572-6.369 7.72 7.72 0 0 1 5.646-3.799c.34-.047.684-.068 1.021-.068m0 1.5q-.415 0-.817.055h-.004a6.22 6.22 0 0 0-4.543 3.057 6.22 6.22 0 0 0-.33 5.464.83.83 0 0 1-.179.915L2.5 18.945V21.5h2.54l.616-.616v-1.6c0-.564.457-1.035 1.034-1.035H8.1v-1.396c0-.564.457-1.035 1.035-1.035h1.604l1.281-1.282a.834.834 0 0 1 .904-.174 6.17 6.17 0 0 0 5.465-.33 6.22 6.22 0 0 0 3.057-4.54 6.22 6.22 0 0 0-1.75-5.184A6.13 6.13 0 0 0 15.327 2.5m.674 2.5a2.999 2.999 0 1 1-2.772 4.148l-.002-.002a2.99 2.99 0 0 1 .653-3.27A2.98 2.98 0 0 1 16.002 5m0 1.5a1.48 1.48 0 0 0-1.062.438v.001a1.49 1.49 0 0 0-.325 1.633 1.497 1.497 0 0 0 2.446.489 1.498 1.498 0 0 0-1.059-2.56","currentColor"]]}</script>
+<script id="observed" type="application/json">{"observed_at":"2026-12-07T07:57:48+00:00","vault_version":"1.18.3","server":"vault server -dev (in-memory, localhost only)","mount":{"path":"secret/","type":"kv","options":{"version":"2"}},"token_note":"each token is created with exactly one policy and no_default_policy=true","results":{"payments-api":{"payments/api/db":{"read":{"request":"GET /v1/secret/data/payments/api/db","status":200,"returned_fields":["password","username"]},"list":{"request":"LIST /v1/secret/metadata/payments/api/","status":200,"keys":["config","db"]},"write":{"request":"POST /v1/secret/data/payments/api/db","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"delete":{"request":"DELETE /v1/secret/data/payments/api/db","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]}},"payments/api/config":{"read":{"request":"GET /v1/secret/data/payments/api/config","status":200,"returned_fields":["region"]},"list":{"request":"LIST /v1/secret/metadata/payments/api/","status":200,"keys":["config","db"]},"write":{"request":"POST /v1/secret/data/payments/api/config","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"delete":{"request":"DELETE /v1/secret/data/payments/api/config","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]}},"payments/api-admin/token":{"read":{"request":"GET /v1/secret/data/payments/api-admin/token","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"list":{"request":"LIST /v1/secret/metadata/payments/api-admin/","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"write":{"request":"POST /v1/secret/data/payments/api-admin/token","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"delete":{"request":"DELETE /v1/secret/data/payments/api-admin/token","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]}},"billing/worker/db":{"read":{"request":"GET /v1/secret/data/billing/worker/db","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"list":{"request":"LIST /v1/secret/metadata/billing/worker/","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"write":{"request":"POST /v1/secret/data/billing/worker/db","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"delete":{"request":"DELETE /v1/secret/data/billing/worker/db","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]}},"payments/api/missing":{"read":{"request":"GET /v1/secret/data/payments/api/missing","status":404},"list":{"request":"LIST /v1/secret/metadata/payments/api/","status":200,"keys":["config","db"]},"write":{"request":"POST /v1/secret/data/payments/api/missing","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"delete":{"request":"DELETE /v1/secret/data/payments/api/missing","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]}}},"payments-api-loose":{"payments/api/db":{"read":{"request":"GET /v1/secret/data/payments/api/db","status":200,"returned_fields":["password","username"]},"list":{"request":"LIST /v1/secret/metadata/payments/api/","status":200,"keys":["config","db"]},"write":{"request":"POST /v1/secret/data/payments/api/db","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"delete":{"request":"DELETE /v1/secret/data/payments/api/db","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]}},"payments/api/config":{"read":{"request":"GET /v1/secret/data/payments/api/config","status":200,"returned_fields":["region"]},"list":{"request":"LIST /v1/secret/metadata/payments/api/","status":200,"keys":["config","db"]},"write":{"request":"POST /v1/secret/data/payments/api/config","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"delete":{"request":"DELETE /v1/secret/data/payments/api/config","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]}},"payments/api-admin/token":{"read":{"request":"GET /v1/secret/data/payments/api-admin/token","status":200,"returned_fields":["value"]},"list":{"request":"LIST /v1/secret/metadata/payments/api-admin/","status":200,"keys":["token"]},"write":{"request":"POST /v1/secret/data/payments/api-admin/token","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"delete":{"request":"DELETE /v1/secret/data/payments/api-admin/token","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]}},"billing/worker/db":{"read":{"request":"GET /v1/secret/data/billing/worker/db","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"list":{"request":"LIST /v1/secret/metadata/billing/worker/","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"write":{"request":"POST /v1/secret/data/billing/worker/db","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"delete":{"request":"DELETE /v1/secret/data/billing/worker/db","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]}},"payments/api/missing":{"read":{"request":"GET /v1/secret/data/payments/api/missing","status":404},"list":{"request":"LIST /v1/secret/metadata/payments/api/","status":200,"keys":["config","db"]},"write":{"request":"POST /v1/secret/data/payments/api/missing","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"delete":{"request":"DELETE /v1/secret/data/payments/api/missing","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]}}},"billing-worker":{"payments/api/db":{"read":{"request":"GET /v1/secret/data/payments/api/db","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"list":{"request":"LIST /v1/secret/metadata/payments/api/","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"write":{"request":"POST /v1/secret/data/payments/api/db","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"delete":{"request":"DELETE /v1/secret/data/payments/api/db","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]}},"payments/api/config":{"read":{"request":"GET /v1/secret/data/payments/api/config","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"list":{"request":"LIST /v1/secret/metadata/payments/api/","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"write":{"request":"POST /v1/secret/data/payments/api/config","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"delete":{"request":"DELETE /v1/secret/data/payments/api/config","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]}},"payments/api-admin/token":{"read":{"request":"GET /v1/secret/data/payments/api-admin/token","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"list":{"request":"LIST /v1/secret/metadata/payments/api-admin/","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"write":{"request":"POST /v1/secret/data/payments/api-admin/token","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"delete":{"request":"DELETE /v1/secret/data/payments/api-admin/token","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]}},"billing/worker/db":{"read":{"request":"GET /v1/secret/data/billing/worker/db","status":200,"returned_fields":["password","username"]},"list":{"request":"LIST /v1/secret/metadata/billing/worker/","status":200,"keys":["db"]},"write":{"request":"POST /v1/secret/data/billing/worker/db","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"delete":{"request":"DELETE /v1/secret/data/billing/worker/db","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]}},"payments/api/missing":{"read":{"request":"GET /v1/secret/data/payments/api/missing","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"list":{"request":"LIST /v1/secret/metadata/payments/api/","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"write":{"request":"POST /v1/secret/data/payments/api/missing","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]},"delete":{"request":"DELETE /v1/secret/data/payments/api/missing","status":403,"errors":["1 error occurred:\n\t* permission denied\n\n"]}}}},"invalid_token":{"request":"GET /v1/secret/data/payments/api/db","status":403,"errors":["2 errors occurred:\n\t* permission denied\n\t* invalid token\n\n"]}}</script>
+<script id="policies" type="application/json">{"billing-worker":"# billing-worker may read its own secrets and list its own folder. Nothing else.\npath \"secret/data/billing/worker/*\" {\n  capabilities = [\"read\"]\n}\n\npath \"secret/metadata/billing/worker/*\" {\n  capabilities = [\"list\"]\n}\n","payments-api-loose":"# The same policy with the slash before the star left out.\npath \"secret/data/payments/api*\" {\n  capabilities = [\"read\"]\n}\n\npath \"secret/metadata/payments/api*\" {\n  capabilities = [\"list\"]\n}\n","payments-api":"# payments-api may read its own secrets and list its own folder. Nothing else.\npath \"secret/data/payments/api/*\" {\n  capabilities = [\"read\"]\n}\n\npath \"secret/metadata/payments/api/*\" {\n  capabilities = [\"list\"]\n}\n"}</script>
+<script id="kit">
+// explorable-code kit: small helpers shared by every page. No dependencies.
+const X = (function () {
+  const ICONS = JSON.parse((document.getElementById("icons") || { textContent: "{}" }).textContent || "{}");
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const $ = (id) => document.getElementById(id);
+  function icon(name) {
+    const paths = ICONS[name] || [];
+    return '<svg viewBox="0 0 24 24" aria-hidden="true">' + paths.map((p) => '<path fill="currentColor" fill-rule="evenodd" d="' + p[0] + '"/>').join("") + "</svg>";
+  }
+  // tile("vault", "Vault", {tag:"button", cls:"on", badge:2, attrs:'id="x"'})
+  function tile(name, label, o = {}) {
+    const tag = o.tag || "span";
+    return "<" + tag + ' class="tile' + (o.cls ? " " + o.cls : "") + '" ' + (o.attrs || "") + ">" +
+      (o.badge ? '<span class="badge">' + o.badge + "</span>" : "") +
+      '<span class="sq">' + icon(name) + "</span><span>" + esc(label) + "</span></" + tag + ">";
+  }
+  const badge = (n) => '<span class="badge">' + n + "</span>";
+  // conn("public key", "r")  r = left to right, l = right to left; extra classes: idle, fail, dot
+  const conn = (label, dir, cls) => '<span class="conn ' + dir + (cls ? " " + cls : "") + '"><i>' + esc(label || "") + "</i><b></b><s></s></span>";
+  // keys({ArrowRight: fn, r: fn}) ; F always toggles full screen
+  function keys(map) {
+    document.addEventListener("keydown", (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest("summary,input,textarea,select")) return;
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (k === "f") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); return; }
+      if (map[k]) { map[k](e); e.preventDefault(); }
+    });
+  }
+  return { $, esc, icon, tile, badge, conn, keys };
+})();
+</script>
+<script id="model">
+// A small model of how Vault decides, used only to explain an answer that was observed on a real server.
+// It covers: one ACL policy, prefix globs ending in *, the capabilities read/list/create/update/delete, KV v2 paths.
+// It does not cover: several policies on one token, explicit deny, + segment wildcards, priority between
+// overlapping paths, templated policies, namespaces, Sentinel, or root and sudo paths.
+const VaultModel = (function () {
+  const NEED = { read: ["read"], list: ["list"], write: ["create", "update"], delete: ["delete"] };
+
+  function parsePolicy(hcl) {
+    const out = [], re = /path\s+"([^"]+)"\s*\{\s*capabilities\s*=\s*\[([^\]]*)\]/g;
+    let m;
+    while ((m = re.exec(hcl))) out.push({ path: m[1], capabilities: m[2].split(",").map((s) => s.trim().replace(/"/g, "")).filter(Boolean) });
+    return out;
+  }
+
+  function request(op, target) {
+    const folder = target.slice(0, target.lastIndexOf("/"));
+    if (op === "list") return { method: "LIST", path: "secret/metadata/" + folder + "/" };
+    return { method: { read: "GET", write: "POST", delete: "DELETE" }[op], path: "secret/data/" + target };
+  }
+
+  const matches = (pattern, path) => (pattern.endsWith("*") ? path.startsWith(pattern.slice(0, -1)) : pattern === path);
+
+  function evaluate(hcl, op, target, exists) {
+    const req = request(op, target), need = NEED[op];
+    const rules = parsePolicy(hcl).map((r) => ({ ...r, matched: matches(r.path, req.path) }));
+    const rule = rules.find((r) => r.matched) || null;
+    const granted = !!rule && need.some((c) => rule.capabilities.includes(c));
+    const status = !granted ? 403 : op === "read" && !exists ? 404 : 200;
+    return { request: req, need, rules, rule, granted, status };
+  }
+
+  return { parsePolicy, request, evaluate, NEED };
+})();
+if (typeof module !== "undefined") module.exports = VaultModel;
+</script>
+<script>
+"use strict";
+const O = JSON.parse(X.$("observed").textContent), P = JSON.parse(X.$("policies").textContent), M = VaultModel;
+const ROWS = [
+  {d:0, label:"payments/"}, {d:1, label:"api/", folder:"payments/api"},
+  {d:2, label:"db", target:"payments/api/db"}, {d:2, label:"config", target:"payments/api/config"},
+  {d:2, label:"missing", target:"payments/api/missing", ghost:true},
+  {d:1, label:"api-admin/", folder:"payments/api-admin"}, {d:2, label:"token", target:"payments/api-admin/token"},
+  {d:0, label:"billing/"}, {d:1, label:"worker/", folder:"billing/worker"}, {d:2, label:"db", target:"billing/worker/db"}
+];
+const OPS = ["read", "list", "write", "delete"], MISSING = "payments/api/missing", TARGETS = ROWS.filter(r => r.target).map(r => r.target);
+let who = "payments-api", loose = false, sel = {target:"billing/worker/db", op:"read"};
+const id = () => who === "payments-api" && loose ? "payments-api-loose" : who;
+
+function draw(focus) {
+  const hcl = P[id()], rules = M.parsePolicy(hcl), res = O.results[id()], prefix = rules[0].path.slice(0, -1);
+  X.$("who").innerHTML = ["payments-api", "billing-worker"].map(w => X.tile("key", w, { tag: "button", cls: w === who ? "on" : "", attrs: 'data-w="' + w + '" aria-pressed="' + (w === who) + '"' })).join("");
+  X.$("rows").innerHTML = ROWS.map(r => {
+    const p = r.target ? "secret/data/" + r.target : "secret/data/" + (r.folder || r.label.slice(0, -1)) + "/";
+    const reach = (r.target || r.folder) && p.startsWith(prefix);
+    const cells = r.target ? OPS.map(op => { const s = res[r.target][op].status; return '<td class="c"><button class="s' + s + '" data-t="' + r.target + '" data-op="' + op + '" aria-pressed="' + (sel.target === r.target && sel.op === op) + '" aria-label="' + op + " " + r.target + ": " + s + '">' + s + "</button></td>"; }).join("") : '<td colspan="4"></td>';
+    return '<tr class="' + (reach ? "reach" : "") + '"><td class="p">' + "  ".repeat(r.d) + X.esc(r.label) + (r.ghost ? " <small>not stored</small>" : "") + "</td>" + cells + "</tr>";
+  }).join("");
+
+  const e = M.evaluate(hcl, sel.op, sel.target, sel.target !== MISSING), rec = res[sel.target][sel.op];
+  X.$("pol-name").innerHTML = 'policy <span class="mono">' + who + "</span>";
+  let ri = 0;
+  X.$("pol").innerHTML = hcl.trim().split(/\n\n/).map(block => {
+    const isRule = /path\s+"/.test(block), hit = isRule && e.rule && rules[ri].path === e.rule.path; if (isRule) ri++;
+    let h = X.esc(block).replace(/^#.*\n?/gm, "");
+    if (who === "payments-api") h = h.replace(/api(\/?)\*/, m => '<button class="glob" aria-label="Path ends in ' + m + ". Change to " + (loose ? "api/*" : "api*") + '">' + m + "</button>");
+    return h.trim() ? '<span class="st' + (hit ? " hit" : "") + '">' + h + "</span>" : "";
+  }).join("");
+
+  X.$("status").textContent = rec.status; X.$("status").className = "out" + (rec.status === 200 ? "" : rec.status === 404 ? " idle" : " no");
+  X.$("req").textContent = rec.request;
+  const k = ["Token <code>" + who + "</code> has one policy."];
+  k.push(e.rule ? "The path matches <code>" + X.esc(e.rule.path) + "</code>." : "No path in the policy matches. Denied by default.");
+  if (e.rule) k.push("<code>" + e.request.method + "</code> needs <code>" + e.need.join("</code> or <code>") + "</code>. The path grants <code>" + e.rule.capabilities.join(", ") + "</code>.");
+  X.$("key").innerHTML = k.map((t, n) => "<li>" + X.badge(n + 1) + "<span>" + t + "</span></li>").join("");
+  X.$("extra").innerHTML = rec.status === 404 ? "Allowed, and nothing is stored there. The other token gets 403 for the same path."
+    : loose && who === "payments-api" && sel.target.startsWith("payments/api-admin") && rec.status === 200 ? "<code>api*</code> also matches <code>api-admin</code>."
+    : sel.op === "list" && rec.status === 200 ? "KV v2 lists under <code>metadata/</code> and reads under <code>data/</code>, so the policy has two paths."
+    : who === "payments-api" && !loose && sel.target === "billing/worker/db" && sel.op === "read" ? "Click <code>api/*</code> in the policy to drop the slash." : "";
+  if (focus) { const b = X.$("rows").querySelector('[aria-pressed="true"]'); if (b) b.focus(); }
+}
+X.$("who").onclick = e => { const b = e.target.closest("button"); if (b) { who = b.dataset.w; draw(); } };
+X.$("rows").onclick = e => { const b = e.target.closest("button"); if (b) { sel = {target:b.dataset.t, op:b.dataset.op}; draw(true); } };
+X.$("rows").addEventListener("keydown", e => {
+  const b = e.target.closest("button"); if (!b || !e.key.startsWith("Arrow")) return;
+  let ti = TARGETS.indexOf(b.dataset.t), oi = OPS.indexOf(b.dataset.op);
+  if (e.key === "ArrowRight") oi = Math.min(oi + 1, 3); if (e.key === "ArrowLeft") oi = Math.max(oi - 1, 0);
+  if (e.key === "ArrowDown") ti = Math.min(ti + 1, TARGETS.length - 1); if (e.key === "ArrowUp") ti = Math.max(ti - 1, 0);
+  sel = {target:TARGETS[ti], op:OPS[oi]}; draw(true); e.preventDefault(); e.stopPropagation();
+});
+X.$("pol").onclick = e => { if (e.target.closest(".glob")) { loose = !loose; if (loose) sel = {target:"payments/api-admin/token", op:"read"}; draw(); X.$("pol").querySelector(".glob").focus(); } };
+X.keys({});
+X.$("note").textContent = "Statuses recorded from a Vault " + O.vault_version + " dev server (" + O.observed_at.slice(0, 10) + "). Each token has one policy and no default policy. Steps 1 to 3 are a model that reproduces all 60 recorded answers. Not covered: several policies on one token, deny, + wildcards, namespaces.";
+draw();
+</script>
+</body>
+</html>

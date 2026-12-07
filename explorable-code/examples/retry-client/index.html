@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>retry-client PR: when the retries happen</title>
+<style id="kit">
+/* explorable-code kit: one figure vocabulary as HTML and CSS.
+   Tiles, badges, column headers, connectors with an open circle and an arrowhead, dashed boundaries, black outcome
+   boxes, a numbered key. Black, white and grey. Red only for a refusal or a failure. */
+:root{
+  --bg:#FFFFFF;--text:#000000;--muted:#656A76;--line:#3B3D45;--stroke:#C2C5CB;--tile:#FFFFFF;--faint:#F1F2F3;
+  --black:#000000;--ontext:#FFFFFF;--deny:#C8281E;
+  --sans:Inter,"Helvetica Neue",Helvetica,Arial,sans-serif;
+  --mono:"JetBrains Mono","SF Mono",Menlo,Consolas,monospace;
+  --t-xs:clamp(11.5px,.25vw + 10.5px,13px);--t-s:clamp(13px,.3vw + 11.5px,14.5px);--t-m:clamp(14.5px,.35vw + 12.5px,16px);
+  --t-l:clamp(16px,.5vw + 13px,19px);--t-xl:clamp(20px,1.1vw + 14px,26px);--t-xxl:clamp(30px,2.6vw + 16px,48px);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#15181E;--text:#EFEFF1;--muted:#A3A7B0;--line:#C2C5CB;--stroke:#4C515C;--tile:#1B1F26;--faint:#1F242C;
+  --black:#EFEFF1;--ontext:#15181E;--deny:#F97066}}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;min-height:100dvh;color:var(--text);font:400 var(--t-m)/1.45 var(--sans)}
+main{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,36px) clamp(14px,2.5vw,30px) 48px}
+h1{font:500 var(--t-xl)/1.2 var(--sans);margin:0 0 clamp(14px,2vw,24px)}
+code,.mono{font-family:var(--mono);font-size:.93em}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* column header: a rule with the label under it */
+.head{border-top:2px solid var(--text);padding-top:6px;font:500 var(--t-m)/1.2 var(--sans)}
+
+/* icon tile with a caption under it */
+.tile{display:inline-flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;position:relative;text-align:center;font:400 var(--t-s)/1.2 var(--sans)}
+.tile .sq{width:48px;height:48px;display:grid;place-items:center;background:var(--tile);border:1.2px solid var(--stroke);border-radius:3px}
+.tile svg{width:24px;height:24px;display:block}
+.tile.on .sq{background:var(--black);border-color:var(--black);color:var(--ontext)}
+.tile.off .sq{border-style:dashed;border-color:var(--deny);color:var(--muted)}
+.tile.off{color:var(--deny)}
+.tile .badge{position:absolute;top:-9px;left:calc(50% + 15px)}
+button.tile:hover .sq{border-color:var(--text)}
+
+/* numbered badge and the key it points into */
+.badge{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--black);color:var(--ontext);font:700 12px/1 var(--sans);flex:none}
+.key{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.key li{display:flex;gap:10px;align-items:baseline;padding:4px 6px;font-size:var(--t-m)}
+.key li .badge{transform:translateY(3px)}
+.key li.later{color:var(--stroke)}
+.key li.later .badge{background:var(--stroke)}
+.key li.now{background:var(--faint)}
+.key li.fail{color:var(--deny)}
+.key li.fail .badge{background:var(--deny)}
+.key button{background:none;border:0;padding:0;text-align:left;display:flex;gap:10px;align-items:baseline;width:100%}
+
+/* connector: open circle at the start, arrowhead at the end, a short label on it */
+.conn{position:relative;display:block;height:22px;min-width:48px;font:var(--t-xs)/1 var(--mono);color:var(--line);text-align:center;white-space:nowrap}
+.conn::before{content:"";position:absolute;left:7px;right:7px;top:16px;border-top:1.5px solid currentColor}
+.conn i{font-style:normal;position:relative;top:-1px;color:var(--text)}
+.conn b{position:absolute;top:12.5px;width:8px;height:8px;border:1.5px solid currentColor;border-radius:50%;background:var(--bg)}
+.conn s{position:absolute;top:11.5px;border:5.5px solid transparent}
+.conn.r b{left:0}.conn.r s{right:-3px;border-left:8px solid currentColor;border-right:0}
+.conn.l b{right:0}.conn.l s{left:-3px;border-right:8px solid currentColor;border-left:0}
+.conn.dot::before{border-top-style:dotted;border-top-width:2px}
+.conn.idle{color:var(--stroke)}.conn.idle i{color:var(--stroke)}
+.conn.fail{color:var(--deny)}.conn.fail i{color:var(--deny)}
+
+/* containers and boundaries: label sits on the top border */
+.box{position:relative;border:1.2px solid var(--stroke);border-radius:3px;padding:18px 14px 12px}
+.box>.lab{position:absolute;top:-.72em;left:12px;background:var(--bg);padding:0 6px;font:500 var(--t-s)/1.4 var(--sans)}
+.box.dash{border:1.2px dashed var(--muted)}
+.box.dash>.lab{color:var(--muted);font-weight:400}
+
+/* outcome: solid black when it happened, outlined when it did not */
+.out{display:inline-block;padding:7px 14px;border-radius:3px;background:var(--black);color:var(--ontext);border:1.5px solid var(--black);font:500 var(--t-m)/1.2 var(--sans)}
+.out.no{background:none;color:var(--deny);border-color:var(--deny)}
+.out.idle{background:none;color:var(--muted);border-color:var(--stroke)}
+
+/* controls */
+.btn{background:var(--tile);border:1.2px solid var(--stroke);border-radius:3px;padding:5px 11px;font:400 var(--t-s)/1.2 var(--sans)}
+.btn:hover{border-color:var(--text)}
+.btn[aria-pressed="true"]{background:var(--black);border-color:var(--black);color:var(--ontext)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.mono{font-family:var(--mono)}
+.seg{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.lbl{color:var(--muted);font-size:var(--t-s)}
+
+/* source listing */
+.src{margin:0;padding:0;list-style:none;font:var(--t-s)/2 var(--mono);white-space:pre}
+.src li{display:flex;gap:10px;padding:0 8px 0 4px;border-left:2px solid transparent;align-items:center}
+.src .n{color:var(--muted);width:2ch;text-align:right;flex:none}
+.src li.skip{color:var(--stroke)}.src li.skip .n{color:var(--stroke)}
+.src li.now{background:var(--faint);border-left-color:var(--text)}
+.src li.fail{color:var(--deny)}
+.src .badges{display:inline-flex;gap:3px;margin-left:auto;padding-left:10px}
+pre.mono{font:var(--t-s)/1.6 var(--mono);margin:0;white-space:pre-wrap;word-break:break-word}
+
+/* the one line under a figure */
+.note{border-top:1px solid var(--stroke);margin-top:clamp(18px,3vw,30px);padding-top:8px;color:var(--muted);font-size:var(--t-s);max-width:none}
+details.note summary{cursor:pointer}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+<style>
+.plot{overflow-x:auto;margin:16px 0 6px}
+svg{display:block;min-width:660px;width:100%;height:auto}
+svg text{font-family:var(--mono);fill:var(--text)}
+.sum{font-size:var(--t-l);margin:10px 0 0}
+pre .add{font-weight:700}
+pre .del{color:var(--deny);text-decoration:line-through}
+pre .hunk{color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<h1>retry-client PR: when the retries happen</h1>
+
+<div class="row">
+  <span class="lbl" id="l1">First request that succeeds</span>
+  <span class="seg" id="ok" role="group" aria-labelledby="l1"></span>
+</div>
+<div class="row" style="margin-top:8px">
+  <span class="lbl" id="l2">First wait</span>
+  <span class="seg" id="bo" role="group" aria-labelledby="l2"></span>
+</div>
+
+<div class="plot"><svg id="plot" viewBox="0 0 1000 232" role="img"></svg></div>
+<p class="sum" id="sum" aria-live="polite"></p>
+
+<details class="note">
+  <summary>client.js, before and after</summary>
+  <pre class="mono" id="diff"></pre>
+</details>
+<p class="note" id="note"></p>
+</main>
+
+<script id="icons" type="application/json" data-need="">{}</script>
+<script id="runs" type="application/json">{"recorded_at":"2026-12-07T08:54:19Z","node":"v22.17.0","request_ms":120,"failures":[0,1,2,3,4],"backoff":[50,100,200,400,800],"runs":{"0/50":{"before":{"attempts":[{"start":0,"end":120,"ok":true}],"waits":[],"outcome":"succeeded","finishedAt":120},"after":{"attempts":[{"start":0,"end":120,"ok":true}],"waits":[],"outcome":"succeeded","finishedAt":120}},"0/100":{"before":{"attempts":[{"start":0,"end":120,"ok":true}],"waits":[],"outcome":"succeeded","finishedAt":120},"after":{"attempts":[{"start":0,"end":120,"ok":true}],"waits":[],"outcome":"succeeded","finishedAt":120}},"0/200":{"before":{"attempts":[{"start":0,"end":120,"ok":true}],"waits":[],"outcome":"succeeded","finishedAt":120},"after":{"attempts":[{"start":0,"end":120,"ok":true}],"waits":[],"outcome":"succeeded","finishedAt":120}},"0/400":{"before":{"attempts":[{"start":0,"end":120,"ok":true}],"waits":[],"outcome":"succeeded","finishedAt":120},"after":{"attempts":[{"start":0,"end":120,"ok":true}],"waits":[],"outcome":"succeeded","finishedAt":120}},"0/800":{"before":{"attempts":[{"start":0,"end":120,"ok":true}],"waits":[],"outcome":"succeeded","finishedAt":120},"after":{"attempts":[{"start":0,"end":120,"ok":true}],"waits":[],"outcome":"succeeded","finishedAt":120}},"1/50":{"before":{"attempts":[{"start":0,"end":120,"ok":false},{"start":120,"end":240,"ok":true}],"waits":[],"outcome":"succeeded","finishedAt":240},"after":{"attempts":[{"start":0,"end":120,"ok":false},{"start":170,"end":290,"ok":true}],"waits":[{"start":120,"ms":50}],"outcome":"succeeded","finishedAt":290}},"1/100":{"before":{"attempts":[{"start":0,"end":120,"ok":false},{"start":120,"end":240,"ok":true}],"waits":[],"outcome":"succeeded","finishedAt":240},"after":{"attempts":[{"start":0,"end":120,"ok":false},{"start":220,"end":340,"ok":true}],"waits":[{"start":120,"ms":100}],"outcome":"succeeded","finishedAt":340}},"1/200":{"before":{"attempts":[{"start":0,"end":120,"ok":false},{"start":120,"end":240,"ok":true}],"waits":[],"outcome":"succeeded","finishedAt":240},"after":{"attempts":[{"start":0,"end":120,"ok":false},{"start":320,"end":440,"ok":true}],"waits":[{"start":120,"ms":200}],"outcome":"succeeded","finishedAt":440}},"1/400":{"before":{"attempts":[{"start":0,"end":120,"ok":false},{"start":120,"end":240,"ok":true}],"waits":[],"outcome":"succeeded","finishedAt":240},"after":{"attempts":[{"start":0,"end":120,"ok":false},{"start":520,"end":640,"ok":true}],"waits":[{"start":120,"ms":400}],"outcome":"succeeded","finishedAt":640}},"1/800":{"before":{"attempts":[{"start":0,"end":120,"ok":false},{"start":120,"end":240,"ok":true}],"waits":[],"outcome":"succeeded","finishedAt":240},"after":{"attempts":[{"start":0,"end":120,"ok":false},{"start":920,"end":1040,"ok":true}],"waits":[{"start":120,"ms":800}],"outcome":"succeeded","finishedAt":1040}},"2/50":{"before":{"attempts":[{"start":0,"end":120,"ok":false},{"start":120,"end":240,"ok":false},{"start":240,"end":360,"ok":true}],"waits":[],"outcome":"succeeded","finishedAt":360},"after":{"attempts":[{"start":0,"end":120,"ok":false},{"start":170,"end":290,"ok":false},{"start":390,"end":510,"ok":true}],"waits":[{"start":120,"ms":50},{"start":290,"ms":100}],"outcome":"succeeded","finishedAt":510}},"2/100":{"before":{"attempts":[{"start":0,"end":120,"ok":false},{"start":120,"end":240,"ok":false},{"start":240,"end":360,"ok":true}],"waits":[],"outcome":"succeeded","finishedAt":360},"after":{"attempts":[{"start":0,"end":120,"ok":false},{"start":220,"end":340,"ok":false},{"start":540,"end":660,"ok":true}],"waits":[{"start":120,"ms":100},{"start":340,"ms":200}],"outcome":"succeeded","finishedAt":660}},"2/200":{"before":{"attempts":[{"start":0,"end":120,"ok":false},{"start":120,"end":240,"ok":false},{"start":240,"end":360,"ok":true}],"waits":[],"outcome":"succeeded","finishedAt":360},"after":{"attempts":[{"start":0,"end":120,"ok":false},{"start":320,"end":440,"ok":false},{"start":840,"end":960,"ok":true}],"waits":[{"start":120,"ms":200},{"start":440,"ms":400}],"outcome":"succeeded","finishedAt":960}},"2/400":{"before":{"attempts":[{"start":0,"end":120,"ok":false},{"start":120,"end":240,"ok":false},{"start":240,"end":360,"ok":true}],"waits":[],"outcome":"succeeded","finishedAt":360},"after":{"attempts":[{"start":0,"end":120,"ok":false},{"start":520,"end":640,"ok":false},{"start":1440,"end":1560,"ok":true}],"waits":[{"start":120,"ms":400},{"start":640,"ms":800}],"outcome":"succeeded","finishedAt":1560}},"2/800":{"before":{"attempts":[{"start":0,"end":120,"ok":false},{"start":120,"end":240,"ok":false},{"start":240,"end":360,"ok":true}],"waits":[],"outcome":"succeeded","finishedAt":360},"after":{"attempts":[{"start":0,"end":120,"ok":false},{"start":920,"end":1040,"ok":false},{"start":2640,"end":2760,"ok":true}],"waits":[{"start":120,"ms":800},{"start":1040,"ms":1600}],"outcome":"succeeded","finishedAt":2760}},"3/50":{"before":{"attempts":[{"start":0,"end":120,"ok":false},{"start":120,"end":240,"ok":false},{"start":240,"end":360,"ok":false},{"start":360,"end":480,"ok":true}],"waits":[],"outcome":"succeeded","finishedAt":480},"after":{"attempts":[{"start":0,"end":120,"ok":false},{"start":170,"end":290,"ok":false},{"start":390,"end":510,"ok":false},{"start":710,"end":830,"ok":true}],"waits":[{"start":120,"ms":50},{"start":290,"ms":100},{"start":510,"ms":200}],"outcome":"succeeded","finishedAt":830}},"3/100":{"before":{"attempts":[{"start":0,"end":120,"ok":false},{"start":120,"end":240,"ok":false},{"start":240,"end":360,"ok":false},{"start":360,"end":480,"ok":true}],"waits":[],"outcome":"succeeded","finishedAt":480},"after":{"attempts":[{"start":0,"end":120,"ok":false},{"start":220,"end":340,"ok":false},{"start":540,"end":660,"ok":false},{"start":1060,"end":1180,"ok":true}],"waits":[{"start":120,"ms":100},{"start":340,"ms":200},{"start":660,"ms":400}],"outcome":"succeeded","finishedAt":1180}},"3/200":{"before":{"attempts":[{"start":0,"end":120,"ok":false},{"start":120,"end":240,"ok":false},{"start":240,"end":360,"ok":false},{"start":360,"end":480,"ok":true}],"waits":[],"outcome":"succeeded","finishedAt":480},"after":{"attempts":[{"start":0,"end":120,"ok":false},{"start":320,"end":440,"ok":false},{"start":840,"end":960,"ok":false},{"start":1760,"end":1880,"ok":true}],"waits":[{"start":120,"ms":200},{"start":440,"ms":400},{"start":960,"ms":800}],"outcome":"succeeded","finishedAt":1880}},"3/400":{"before":{"attempts":[{"start":0,"end":120,"ok":false},{"start":120,"end":240,"ok":false},{"start":240,"end":360,"ok":false},{"start":360,"end":480,"ok":true}],"waits":[],"outcome":"succeeded","finishedAt":480},"after":{"attempts":[{"start":0,"end":120,"ok":false},{"start":520,"end":640,"ok":false},{"start":1440,"end":1560,"ok":false},{"start":3160,"end":3280,"ok":true}],"waits":[{"start":120,"ms":400},{"start":640,"ms":800},{"start":1560,"ms":1600}],"outcome":"succeeded","finishedAt":3280}},"3/800":{"before":{"attempts":[{"start":0,"end":120,"ok":false},{"start":120,"end":240,"ok":false},{"start":240,"end":360,"ok":false},{"start":360,"end":480,"ok":true}],"waits":[],"outcome":"succeeded","finishedAt":480},"after":{"attempts":[{"start":0,"end":120,"ok":false},{"start":920,"end":1040,"ok":false},{"start":2640,"end":2760,"ok":false},{"start":4760,"end":4880,"ok":true}],"waits":[{"start":120,"ms":800},{"start":1040,"ms":1600},{"start":2760,"ms":2000}],"outcome":"succeeded","finishedAt":4880}},"4/50":{"before":{"attempts":[{"start":0,"end":120,"ok":false},{"start":120,"end":240,"ok":false},{"start":240,"end":360,"ok":false},{"start":360,"end":480,"ok":false}],"waits":[],"outcome":"gave up","finishedAt":480},"after":{"attempts":[{"start":0,"end":120,"ok":false},{"start":170,"end":290,"ok":false},{"start":390,"end":510,"ok":false},{"start":710,"end":830,"ok":false}],"waits":[{"start":120,"ms":50},{"start":290,"ms":100},{"start":510,"ms":200}],"outcome":"gave up","finishedAt":830}},"4/100":{"before":{"attempts":[{"start":0,"end":120,"ok":false},{"start":120,"end":240,"ok":false},{"start":240,"end":360,"ok":false},{"start":360,"end":480,"ok":false}],"waits":[],"outcome":"gave up","finishedAt":480},"after":{"attempts":[{"start":0,"end":120,"ok":false},{"start":220,"end":340,"ok":false},{"start":540,"end":660,"ok":false},{"start":1060,"end":1180,"ok":false}],"waits":[{"start":120,"ms":100},{"start":340,"ms":200},{"start":660,"ms":400}],"outcome":"gave up","finishedAt":1180}},"4/200":{"before":{"attempts":[{"start":0,"end":120,"ok":false},{"start":120,"end":240,"ok":false},{"start":240,"end":360,"ok":false},{"start":360,"end":480,"ok":false}],"waits":[],"outcome":"gave up","finishedAt":480},"after":{"attempts":[{"start":0,"end":120,"ok":false},{"start":320,"end":440,"ok":false},{"start":840,"end":960,"ok":false},{"start":1760,"end":1880,"ok":false}],"waits":[{"start":120,"ms":200},{"start":440,"ms":400},{"start":960,"ms":800}],"outcome":"gave up","finishedAt":1880}},"4/400":{"before":{"attempts":[{"start":0,"end":120,"ok":false},{"start":120,"end":240,"ok":false},{"start":240,"end":360,"ok":false},{"start":360,"end":480,"ok":false}],"waits":[],"outcome":"gave up","finishedAt":480},"after":{"attempts":[{"start":0,"end":120,"ok":false},{"start":520,"end":640,"ok":false},{"start":1440,"end":1560,"ok":false},{"start":3160,"end":3280,"ok":false}],"waits":[{"start":120,"ms":400},{"start":640,"ms":800},{"start":1560,"ms":1600}],"outcome":"gave up","finishedAt":3280}},"4/800":{"before":{"attempts":[{"start":0,"end":120,"ok":false},{"start":120,"end":240,"ok":false},{"start":240,"end":360,"ok":false},{"start":360,"end":480,"ok":false}],"waits":[],"outcome":"gave up","finishedAt":480},"after":{"attempts":[{"start":0,"end":120,"ok":false},{"start":920,"end":1040,"ok":false},{"start":2640,"end":2760,"ok":false},{"start":4760,"end":4880,"ok":false}],"waits":[{"start":120,"ms":800},{"start":1040,"ms":1600},{"start":2760,"ms":2000}],"outcome":"gave up","finishedAt":4880}}},"diff":"--- a/client.js\n+++ b/client.js\n@@ -1,7 +1,12 @@\n-// retry-client: call send() and try again when it fails.\n+// retry-client: call send() and try again when it fails, waiting longer each time.\n \n+const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));\n+\n async function request(send, opts = {}) {\n   const maxAttempts = opts.maxAttempts ?? 4;\n+  const initialBackoffMs = opts.initialBackoffMs ?? 200;\n+  const maxBackoffMs = opts.maxBackoffMs ?? 2000;\n+  const sleep = opts.sleep ?? defaultSleep;\n   let lastError;\n   for (let attempt = 1; attempt <= maxAttempts; attempt++) {\n     try {\n@@ -9,6 +14,9 @@\n     } catch (err) {\n       lastError = err;\n     }\n+    if (attempt < maxAttempts) {\n+      await sleep(Math.min(initialBackoffMs * 2 ** (attempt - 1), maxBackoffMs));\n+    }\n   }\n   throw lastError;\n }\n"}</script>
+<script id="kit">
+// explorable-code kit: small helpers shared by every page. No dependencies.
+const X = (function () {
+  const ICONS = JSON.parse((document.getElementById("icons") || { textContent: "{}" }).textContent || "{}");
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const $ = (id) => document.getElementById(id);
+  function icon(name) {
+    const paths = ICONS[name] || [];
+    return '<svg viewBox="0 0 24 24" aria-hidden="true">' + paths.map((p) => '<path fill="currentColor" fill-rule="evenodd" d="' + p[0] + '"/>').join("") + "</svg>";
+  }
+  // tile("vault", "Vault", {tag:"button", cls:"on", badge:2, attrs:'id="x"'})
+  function tile(name, label, o = {}) {
+    const tag = o.tag || "span";
+    return "<" + tag + ' class="tile' + (o.cls ? " " + o.cls : "") + '" ' + (o.attrs || "") + ">" +
+      (o.badge ? '<span class="badge">' + o.badge + "</span>" : "") +
+      '<span class="sq">' + icon(name) + "</span><span>" + esc(label) + "</span></" + tag + ">";
+  }
+  const badge = (n) => '<span class="badge">' + n + "</span>";
+  // conn("public key", "r")  r = left to right, l = right to left; extra classes: idle, fail, dot
+  const conn = (label, dir, cls) => '<span class="conn ' + dir + (cls ? " " + cls : "") + '"><i>' + esc(label || "") + "</i><b></b><s></s></span>";
+  // keys({ArrowRight: fn, r: fn}) ; F always toggles full screen
+  function keys(map) {
+    document.addEventListener("keydown", (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest("summary,input,textarea,select")) return;
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (k === "f") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); return; }
+      if (map[k]) { map[k](e); e.preventDefault(); }
+    });
+  }
+  return { $, esc, icon, tile, badge, conn, keys };
+})();
+</script>
+<script>
+"use strict";
+const D = JSON.parse(X.$("runs").textContent);
+const ms = v => v >= 1000 ? (Math.round(v / 10) / 100) + " s" : v + " ms";
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let failures = 2, bi = 2;
+
+function draw() {
+  const backoff = D.backoff[bi], run = D.runs[failures + "/" + backoff];
+  X.$("ok").innerHTML = [1, 2, 3, 4].map(n => '<button class="btn mono" data-f="' + (n - 1) + '" aria-pressed="' + (failures === n - 1) + '">' + n + "</button>").join("") +
+    '<button class="btn" data-f="4" aria-pressed="' + (failures === 4) + '">none</button>';
+  X.$("bo").innerHTML = D.backoff.map((b, k) => '<button class="btn mono" data-b="' + k + '" aria-pressed="' + (k === bi) + '">' + b + " ms</button>").join("");
+
+  const C = { text: css("--text"), line: css("--line"), stroke: css("--stroke"), deny: css("--deny"), bg: css("--bg"), muted: css("--muted") };
+  const span = D.runs["4/" + backoff].after.finishedAt, X0 = 80, X1 = 880, x = t => X0 + (X1 - X0) * t / span;
+  const rowY = { before: 70, after: 150 }, H = 24;
+  let s = "";
+  const stepT = [50, 100, 200, 250, 500, 1000].find(v => span / v <= 9) || 1000;
+  for (let t = 0; t <= span; t += stepT) {
+    s += '<line x1="' + x(t) + '" x2="' + x(t) + '" y1="34" y2="196" stroke="' + C.stroke + '" stroke-width="1"/>' +
+         '<text x="' + x(t) + '" y="216" font-size="12" text-anchor="middle" style="fill:' + C.muted + '">' + (t ? ms(t) : "0") + "</text>";
+  }
+  for (const rev of ["before", "after"]) {
+    const r = run[rev], y = rowY[rev];
+    s += '<line x1="0" x2="64" y1="' + (y - 26) + '" y2="' + (y - 26) + '" stroke="' + C.text + '" stroke-width="2"/><text x="0" y="' + (y - 8) + '" font-size="14" style="font-family:var(--sans);font-weight:500">' + rev + "</text>";
+    for (const w of r.waits) {
+      const a = x(w.start), b = x(w.start + w.ms);
+      s += '<line x1="' + (a + 4) + '" x2="' + (b - 7) + '" y1="' + y + '" y2="' + y + '" stroke="' + C.line + '" stroke-width="1.5"/>' +
+           '<circle cx="' + (a + 4) + '" cy="' + y + '" r="3.5" fill="' + C.bg + '" stroke="' + C.line + '" stroke-width="1.5"/>' +
+           '<path d="M' + (b - 1) + " " + y + "l-8 -4.5v9z" + '" fill="' + C.line + '"/>';
+      if (b - a > 52) s += '<text x="' + (a + b) / 2 + '" y="' + (y - 8) + '" font-size="12" text-anchor="middle">' + ms(w.ms) + "</text>";
+    }
+    r.attempts.forEach(q => {
+      const xa = x(q.start), w = Math.max(x(q.end) - xa, 4);
+      s += q.ok ? '<rect x="' + xa + '" y="' + (y - H / 2) + '" width="' + w + '" height="' + H + '" rx="2" fill="' + C.text + '"/>'
+                : '<rect x="' + (xa + .75) + '" y="' + (y - H / 2) + '" width="' + Math.max(w - 1.5, 2) + '" height="' + H + '" rx="2" fill="' + C.bg + '" stroke="' + C.deny + '" stroke-width="1.5"/>' +
+                  (w > 13 ? '<path d="M' + (xa + w / 2 - 3.5) + " " + (y - 3.5) + 'l7 7m0 -7l-7 7" stroke="' + C.deny + '" stroke-width="1.5"/>' : "");
+    });
+    const xe = x(r.finishedAt), okk = r.outcome === "succeeded", label = (okk ? "200 at " : "gave up at ") + ms(r.finishedAt);
+    const tx = Math.min(xe + 10, 1000 - label.length * 7.4 - 4);
+    s += '<text x="' + tx + '" y="' + (xe + 10 > tx + 1 ? y + 32 : y + 4.5) + '" font-size="13" style="fill:' + (okk ? C.text : C.deny) + '">' + label + "</text>";
+  }
+  X.$("plot").innerHTML = "<title>Requests on one time axis, before and after the PR</title>" + s;
+  X.$("plot").setAttribute("aria-label", ["before", "after"].map(v => v + ": " + run[v].attempts.length + " requests starting at " + run[v].attempts.map(q => q.start).join(", ") + " ms, " + run[v].outcome + " at " + run[v].finishedAt + " ms").join(". "));
+
+  const b = run.before, a = run.after, n = b.attempts.length, extra = a.finishedAt - b.finishedAt;
+  X.$("sum").textContent = failures === 0 ? "No failure, no difference."
+    : n + " requests in both. " + (a.outcome === "succeeded" ? "The answer arrives " : "The error arrives ") + ms(extra) + " later.";
+}
+X.$("ok").onclick = e => { const b = e.target.closest("button"); if (b) { failures = +b.dataset.f; draw(); X.$("ok").querySelector('[aria-pressed="true"]').focus(); } };
+X.$("bo").onclick = e => { const b = e.target.closest("button"); if (b) { bi = +b.dataset.b; draw(); X.$("bo").querySelector('[aria-pressed="true"]').focus(); } };
+X.keys({ "1": () => { failures = 0; draw(); }, "2": () => { failures = 1; draw(); }, "3": () => { failures = 2; draw(); }, "4": () => { failures = 3; draw(); }, "0": () => { failures = 4; draw(); },
+  ArrowRight: () => { bi = Math.min(bi + 1, D.backoff.length - 1); draw(); }, ArrowLeft: () => { bi = Math.max(bi - 1, 0); draw(); } });
+X.$("diff").innerHTML = D.diff.split("\n").map(l => { const c = l.startsWith("@@") ? "hunk" : l.startsWith("+") ? "add" : l.startsWith("-") ? "del" : ""; return c ? '<span class="' + c + '">' + X.esc(l) + "</span>" : X.esc(l); }).join("\n");
+X.$("note").textContent = "Recorded by running both revisions on a virtual clock (Node " + D.node + ", " + D.recorded_at.slice(0, 10) + "). Fictional client. Each request takes " + D.request_ms + " ms. Both revisions stop after 4 attempts. No jitter. A wait is capped at 2 s. The server recovers after a number of requests, not after an amount of time.";
+draw();
+</script>
+</body>
+</html>

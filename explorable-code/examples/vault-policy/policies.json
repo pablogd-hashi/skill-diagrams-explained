@@ -1,0 +1,5 @@
+{
+ "billing-worker": "# billing-worker may read its own secrets and list its own folder. Nothing else.\npath \"secret/data/billing/worker/*\" {\n  capabilities = [\"read\"]\n}\n\npath \"secret/metadata/billing/worker/*\" {\n  capabilities = [\"list\"]\n}\n",
+ "payments-api-loose": "# The same policy with the slash before the star left out.\npath \"secret/data/payments/api*\" {\n  capabilities = [\"read\"]\n}\n\npath \"secret/metadata/payments/api*\" {\n  capabilities = [\"list\"]\n}\n",
+ "payments-api": "# payments-api may read its own secrets and list its own folder. Nothing else.\npath \"secret/data/payments/api/*\" {\n  capabilities = [\"read\"]\n}\n\npath \"secret/metadata/payments/api/*\" {\n  capabilities = [\"list\"]\n}\n"
+}

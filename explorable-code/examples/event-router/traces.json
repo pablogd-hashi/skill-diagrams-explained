@@ -1,0 +1,770 @@
+{
+ "recorded_at": "2026-12-07T08:54:19+00:00",
+ "python": "3.9.4",
+ "file": "event_router/router.py",
+ "first_line": 12,
+ "source": [
+  "    def handle(self, delivery):",
+  "        event = delivery.event",
+  "        if self.store.seen(event[\"id\"]):",
+  "            self.broker.ack(delivery)",
+  "            return \"duplicate\"",
+  "        self.store.save(event)",
+  "        self.queue.publish(TOPIC, event)",
+  "        self.broker.ack(delivery)",
+  "        return \"routed\""
+ ],
+ "event": {
+  "id": "evt_8f3a",
+  "type": "payment.accepted",
+  "amount": 4200,
+  "currency": "EUR"
+ },
+ "scenarios": {
+  "normal": {
+   "steps": [
+    {
+     "line": 13,
+     "delivery": 1,
+     "state": {
+      "rows": [],
+      "db_down": false,
+      "messages": [],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": false
+       }
+      ]
+     }
+    },
+    {
+     "line": 14,
+     "delivery": 1,
+     "state": {
+      "rows": [],
+      "db_down": false,
+      "messages": [],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": false
+       }
+      ]
+     }
+    },
+    {
+     "line": 17,
+     "delivery": 1,
+     "state": {
+      "rows": [
+       "evt_8f3a"
+      ],
+      "db_down": false,
+      "messages": [],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": false
+       }
+      ]
+     }
+    },
+    {
+     "line": 18,
+     "delivery": 1,
+     "state": {
+      "rows": [
+       "evt_8f3a"
+      ],
+      "db_down": false,
+      "messages": [
+       "evt_8f3a"
+      ],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": false
+       }
+      ]
+     }
+    },
+    {
+     "line": 19,
+     "delivery": 1,
+     "state": {
+      "rows": [
+       "evt_8f3a"
+      ],
+      "db_down": false,
+      "messages": [
+       "evt_8f3a"
+      ],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": true
+       }
+      ]
+     }
+    },
+    {
+     "line": 20,
+     "delivery": 1,
+     "state": {
+      "rows": [
+       "evt_8f3a"
+      ],
+      "db_down": false,
+      "messages": [
+       "evt_8f3a"
+      ],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": true
+       }
+      ]
+     }
+    }
+   ],
+   "results": [
+    "routed"
+   ],
+   "final": {
+    "rows": [
+     "evt_8f3a"
+    ],
+    "db_down": false,
+    "messages": [
+     "evt_8f3a"
+    ],
+    "queue_down": false,
+    "deliveries": [
+     {
+      "attempt": 1,
+      "acked": true
+     }
+    ]
+   }
+  },
+  "duplicate": {
+   "steps": [
+    {
+     "line": 13,
+     "delivery": 1,
+     "state": {
+      "rows": [],
+      "db_down": false,
+      "messages": [],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": false
+       }
+      ]
+     }
+    },
+    {
+     "line": 14,
+     "delivery": 1,
+     "state": {
+      "rows": [],
+      "db_down": false,
+      "messages": [],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": false
+       }
+      ]
+     }
+    },
+    {
+     "line": 17,
+     "delivery": 1,
+     "state": {
+      "rows": [
+       "evt_8f3a"
+      ],
+      "db_down": false,
+      "messages": [],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": false
+       }
+      ]
+     }
+    },
+    {
+     "line": 18,
+     "delivery": 1,
+     "state": {
+      "rows": [
+       "evt_8f3a"
+      ],
+      "db_down": false,
+      "messages": [
+       "evt_8f3a"
+      ],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": false
+       }
+      ]
+     }
+    },
+    {
+     "line": 19,
+     "delivery": 1,
+     "state": {
+      "rows": [
+       "evt_8f3a"
+      ],
+      "db_down": false,
+      "messages": [
+       "evt_8f3a"
+      ],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": true
+       }
+      ]
+     }
+    },
+    {
+     "line": 20,
+     "delivery": 1,
+     "state": {
+      "rows": [
+       "evt_8f3a"
+      ],
+      "db_down": false,
+      "messages": [
+       "evt_8f3a"
+      ],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": true
+       }
+      ]
+     }
+    },
+    {
+     "line": 13,
+     "delivery": 2,
+     "state": {
+      "rows": [
+       "evt_8f3a"
+      ],
+      "db_down": false,
+      "messages": [
+       "evt_8f3a"
+      ],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": true
+       },
+       {
+        "attempt": 1,
+        "acked": false
+       }
+      ]
+     }
+    },
+    {
+     "line": 14,
+     "delivery": 2,
+     "state": {
+      "rows": [
+       "evt_8f3a"
+      ],
+      "db_down": false,
+      "messages": [
+       "evt_8f3a"
+      ],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": true
+       },
+       {
+        "attempt": 1,
+        "acked": false
+       }
+      ]
+     }
+    },
+    {
+     "line": 15,
+     "delivery": 2,
+     "state": {
+      "rows": [
+       "evt_8f3a"
+      ],
+      "db_down": false,
+      "messages": [
+       "evt_8f3a"
+      ],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": true
+       },
+       {
+        "attempt": 1,
+        "acked": true
+       }
+      ]
+     }
+    },
+    {
+     "line": 16,
+     "delivery": 2,
+     "state": {
+      "rows": [
+       "evt_8f3a"
+      ],
+      "db_down": false,
+      "messages": [
+       "evt_8f3a"
+      ],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": true
+       },
+       {
+        "attempt": 1,
+        "acked": true
+       }
+      ]
+     }
+    }
+   ],
+   "results": [
+    "routed",
+    "duplicate"
+   ],
+   "final": {
+    "rows": [
+     "evt_8f3a"
+    ],
+    "db_down": false,
+    "messages": [
+     "evt_8f3a"
+    ],
+    "queue_down": false,
+    "deliveries": [
+     {
+      "attempt": 1,
+      "acked": true
+     },
+     {
+      "attempt": 1,
+      "acked": true
+     }
+    ]
+   }
+  },
+  "database_down": {
+   "steps": [
+    {
+     "line": 13,
+     "delivery": 1,
+     "state": {
+      "rows": [],
+      "db_down": true,
+      "messages": [],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": false
+       }
+      ]
+     }
+    },
+    {
+     "line": 14,
+     "delivery": 1,
+     "state": {
+      "rows": [],
+      "db_down": true,
+      "messages": [],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": false
+       }
+      ]
+     },
+     "raised": "database unavailable"
+    },
+    {
+     "line": 13,
+     "delivery": 2,
+     "state": {
+      "rows": [],
+      "db_down": false,
+      "messages": [],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": false
+       },
+       {
+        "attempt": 2,
+        "acked": false
+       }
+      ]
+     }
+    },
+    {
+     "line": 14,
+     "delivery": 2,
+     "state": {
+      "rows": [],
+      "db_down": false,
+      "messages": [],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": false
+       },
+       {
+        "attempt": 2,
+        "acked": false
+       }
+      ]
+     }
+    },
+    {
+     "line": 17,
+     "delivery": 2,
+     "state": {
+      "rows": [
+       "evt_8f3a"
+      ],
+      "db_down": false,
+      "messages": [],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": false
+       },
+       {
+        "attempt": 2,
+        "acked": false
+       }
+      ]
+     }
+    },
+    {
+     "line": 18,
+     "delivery": 2,
+     "state": {
+      "rows": [
+       "evt_8f3a"
+      ],
+      "db_down": false,
+      "messages": [
+       "evt_8f3a"
+      ],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": false
+       },
+       {
+        "attempt": 2,
+        "acked": false
+       }
+      ]
+     }
+    },
+    {
+     "line": 19,
+     "delivery": 2,
+     "state": {
+      "rows": [
+       "evt_8f3a"
+      ],
+      "db_down": false,
+      "messages": [
+       "evt_8f3a"
+      ],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": false
+       },
+       {
+        "attempt": 2,
+        "acked": true
+       }
+      ]
+     }
+    },
+    {
+     "line": 20,
+     "delivery": 2,
+     "state": {
+      "rows": [
+       "evt_8f3a"
+      ],
+      "db_down": false,
+      "messages": [
+       "evt_8f3a"
+      ],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": false
+       },
+       {
+        "attempt": 2,
+        "acked": true
+       }
+      ]
+     }
+    }
+   ],
+   "results": [
+    "failed: database unavailable",
+    "routed"
+   ],
+   "final": {
+    "rows": [
+     "evt_8f3a"
+    ],
+    "db_down": false,
+    "messages": [
+     "evt_8f3a"
+    ],
+    "queue_down": false,
+    "deliveries": [
+     {
+      "attempt": 1,
+      "acked": false
+     },
+     {
+      "attempt": 2,
+      "acked": true
+     }
+    ]
+   }
+  },
+  "queue_down": {
+   "steps": [
+    {
+     "line": 13,
+     "delivery": 1,
+     "state": {
+      "rows": [],
+      "db_down": false,
+      "messages": [],
+      "queue_down": true,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": false
+       }
+      ]
+     }
+    },
+    {
+     "line": 14,
+     "delivery": 1,
+     "state": {
+      "rows": [],
+      "db_down": false,
+      "messages": [],
+      "queue_down": true,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": false
+       }
+      ]
+     }
+    },
+    {
+     "line": 17,
+     "delivery": 1,
+     "state": {
+      "rows": [
+       "evt_8f3a"
+      ],
+      "db_down": false,
+      "messages": [],
+      "queue_down": true,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": false
+       }
+      ]
+     }
+    },
+    {
+     "line": 18,
+     "delivery": 1,
+     "state": {
+      "rows": [
+       "evt_8f3a"
+      ],
+      "db_down": false,
+      "messages": [],
+      "queue_down": true,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": false
+       }
+      ]
+     },
+     "raised": "queue unavailable"
+    },
+    {
+     "line": 13,
+     "delivery": 2,
+     "state": {
+      "rows": [
+       "evt_8f3a"
+      ],
+      "db_down": false,
+      "messages": [],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": false
+       },
+       {
+        "attempt": 2,
+        "acked": false
+       }
+      ]
+     }
+    },
+    {
+     "line": 14,
+     "delivery": 2,
+     "state": {
+      "rows": [
+       "evt_8f3a"
+      ],
+      "db_down": false,
+      "messages": [],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": false
+       },
+       {
+        "attempt": 2,
+        "acked": false
+       }
+      ]
+     }
+    },
+    {
+     "line": 15,
+     "delivery": 2,
+     "state": {
+      "rows": [
+       "evt_8f3a"
+      ],
+      "db_down": false,
+      "messages": [],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": false
+       },
+       {
+        "attempt": 2,
+        "acked": true
+       }
+      ]
+     }
+    },
+    {
+     "line": 16,
+     "delivery": 2,
+     "state": {
+      "rows": [
+       "evt_8f3a"
+      ],
+      "db_down": false,
+      "messages": [],
+      "queue_down": false,
+      "deliveries": [
+       {
+        "attempt": 1,
+        "acked": false
+       },
+       {
+        "attempt": 2,
+        "acked": true
+       }
+      ]
+     }
+    }
+   ],
+   "results": [
+    "failed: queue unavailable",
+    "duplicate"
+   ],
+   "final": {
+    "rows": [
+     "evt_8f3a"
+    ],
+    "db_down": false,
+    "messages": [],
+    "queue_down": false,
+    "deliveries": [
+     {
+      "attempt": 1,
+      "acked": false
+     },
+     {
+      "attempt": 2,
+      "acked": true
+     }
+    ]
+   }
+  }
+ }
+}

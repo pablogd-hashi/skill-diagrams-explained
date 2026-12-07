@@ -1,0 +1,1322 @@
+{
+ "recorded_at": "2026-12-07T08:54:19Z",
+ "node": "v22.17.0",
+ "request_ms": 120,
+ "failures": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "backoff": [
+  50,
+  100,
+  200,
+  400,
+  800
+ ],
+ "runs": {
+  "0/50": {
+   "before": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": true
+     }
+    ],
+    "waits": [],
+    "outcome": "succeeded",
+    "finishedAt": 120
+   },
+   "after": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": true
+     }
+    ],
+    "waits": [],
+    "outcome": "succeeded",
+    "finishedAt": 120
+   }
+  },
+  "0/100": {
+   "before": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": true
+     }
+    ],
+    "waits": [],
+    "outcome": "succeeded",
+    "finishedAt": 120
+   },
+   "after": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": true
+     }
+    ],
+    "waits": [],
+    "outcome": "succeeded",
+    "finishedAt": 120
+   }
+  },
+  "0/200": {
+   "before": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": true
+     }
+    ],
+    "waits": [],
+    "outcome": "succeeded",
+    "finishedAt": 120
+   },
+   "after": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": true
+     }
+    ],
+    "waits": [],
+    "outcome": "succeeded",
+    "finishedAt": 120
+   }
+  },
+  "0/400": {
+   "before": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": true
+     }
+    ],
+    "waits": [],
+    "outcome": "succeeded",
+    "finishedAt": 120
+   },
+   "after": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": true
+     }
+    ],
+    "waits": [],
+    "outcome": "succeeded",
+    "finishedAt": 120
+   }
+  },
+  "0/800": {
+   "before": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": true
+     }
+    ],
+    "waits": [],
+    "outcome": "succeeded",
+    "finishedAt": 120
+   },
+   "after": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": true
+     }
+    ],
+    "waits": [],
+    "outcome": "succeeded",
+    "finishedAt": 120
+   }
+  },
+  "1/50": {
+   "before": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 120,
+      "end": 240,
+      "ok": true
+     }
+    ],
+    "waits": [],
+    "outcome": "succeeded",
+    "finishedAt": 240
+   },
+   "after": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 170,
+      "end": 290,
+      "ok": true
+     }
+    ],
+    "waits": [
+     {
+      "start": 120,
+      "ms": 50
+     }
+    ],
+    "outcome": "succeeded",
+    "finishedAt": 290
+   }
+  },
+  "1/100": {
+   "before": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 120,
+      "end": 240,
+      "ok": true
+     }
+    ],
+    "waits": [],
+    "outcome": "succeeded",
+    "finishedAt": 240
+   },
+   "after": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 220,
+      "end": 340,
+      "ok": true
+     }
+    ],
+    "waits": [
+     {
+      "start": 120,
+      "ms": 100
+     }
+    ],
+    "outcome": "succeeded",
+    "finishedAt": 340
+   }
+  },
+  "1/200": {
+   "before": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 120,
+      "end": 240,
+      "ok": true
+     }
+    ],
+    "waits": [],
+    "outcome": "succeeded",
+    "finishedAt": 240
+   },
+   "after": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 320,
+      "end": 440,
+      "ok": true
+     }
+    ],
+    "waits": [
+     {
+      "start": 120,
+      "ms": 200
+     }
+    ],
+    "outcome": "succeeded",
+    "finishedAt": 440
+   }
+  },
+  "1/400": {
+   "before": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 120,
+      "end": 240,
+      "ok": true
+     }
+    ],
+    "waits": [],
+    "outcome": "succeeded",
+    "finishedAt": 240
+   },
+   "after": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 520,
+      "end": 640,
+      "ok": true
+     }
+    ],
+    "waits": [
+     {
+      "start": 120,
+      "ms": 400
+     }
+    ],
+    "outcome": "succeeded",
+    "finishedAt": 640
+   }
+  },
+  "1/800": {
+   "before": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 120,
+      "end": 240,
+      "ok": true
+     }
+    ],
+    "waits": [],
+    "outcome": "succeeded",
+    "finishedAt": 240
+   },
+   "after": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 920,
+      "end": 1040,
+      "ok": true
+     }
+    ],
+    "waits": [
+     {
+      "start": 120,
+      "ms": 800
+     }
+    ],
+    "outcome": "succeeded",
+    "finishedAt": 1040
+   }
+  },
+  "2/50": {
+   "before": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 120,
+      "end": 240,
+      "ok": false
+     },
+     {
+      "start": 240,
+      "end": 360,
+      "ok": true
+     }
+    ],
+    "waits": [],
+    "outcome": "succeeded",
+    "finishedAt": 360
+   },
+   "after": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 170,
+      "end": 290,
+      "ok": false
+     },
+     {
+      "start": 390,
+      "end": 510,
+      "ok": true
+     }
+    ],
+    "waits": [
+     {
+      "start": 120,
+      "ms": 50
+     },
+     {
+      "start": 290,
+      "ms": 100
+     }
+    ],
+    "outcome": "succeeded",
+    "finishedAt": 510
+   }
+  },
+  "2/100": {
+   "before": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 120,
+      "end": 240,
+      "ok": false
+     },
+     {
+      "start": 240,
+      "end": 360,
+      "ok": true
+     }
+    ],
+    "waits": [],
+    "outcome": "succeeded",
+    "finishedAt": 360
+   },
+   "after": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 220,
+      "end": 340,
+      "ok": false
+     },
+     {
+      "start": 540,
+      "end": 660,
+      "ok": true
+     }
+    ],
+    "waits": [
+     {
+      "start": 120,
+      "ms": 100
+     },
+     {
+      "start": 340,
+      "ms": 200
+     }
+    ],
+    "outcome": "succeeded",
+    "finishedAt": 660
+   }
+  },
+  "2/200": {
+   "before": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 120,
+      "end": 240,
+      "ok": false
+     },
+     {
+      "start": 240,
+      "end": 360,
+      "ok": true
+     }
+    ],
+    "waits": [],
+    "outcome": "succeeded",
+    "finishedAt": 360
+   },
+   "after": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 320,
+      "end": 440,
+      "ok": false
+     },
+     {
+      "start": 840,
+      "end": 960,
+      "ok": true
+     }
+    ],
+    "waits": [
+     {
+      "start": 120,
+      "ms": 200
+     },
+     {
+      "start": 440,
+      "ms": 400
+     }
+    ],
+    "outcome": "succeeded",
+    "finishedAt": 960
+   }
+  },
+  "2/400": {
+   "before": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 120,
+      "end": 240,
+      "ok": false
+     },
+     {
+      "start": 240,
+      "end": 360,
+      "ok": true
+     }
+    ],
+    "waits": [],
+    "outcome": "succeeded",
+    "finishedAt": 360
+   },
+   "after": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 520,
+      "end": 640,
+      "ok": false
+     },
+     {
+      "start": 1440,
+      "end": 1560,
+      "ok": true
+     }
+    ],
+    "waits": [
+     {
+      "start": 120,
+      "ms": 400
+     },
+     {
+      "start": 640,
+      "ms": 800
+     }
+    ],
+    "outcome": "succeeded",
+    "finishedAt": 1560
+   }
+  },
+  "2/800": {
+   "before": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 120,
+      "end": 240,
+      "ok": false
+     },
+     {
+      "start": 240,
+      "end": 360,
+      "ok": true
+     }
+    ],
+    "waits": [],
+    "outcome": "succeeded",
+    "finishedAt": 360
+   },
+   "after": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 920,
+      "end": 1040,
+      "ok": false
+     },
+     {
+      "start": 2640,
+      "end": 2760,
+      "ok": true
+     }
+    ],
+    "waits": [
+     {
+      "start": 120,
+      "ms": 800
+     },
+     {
+      "start": 1040,
+      "ms": 1600
+     }
+    ],
+    "outcome": "succeeded",
+    "finishedAt": 2760
+   }
+  },
+  "3/50": {
+   "before": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 120,
+      "end": 240,
+      "ok": false
+     },
+     {
+      "start": 240,
+      "end": 360,
+      "ok": false
+     },
+     {
+      "start": 360,
+      "end": 480,
+      "ok": true
+     }
+    ],
+    "waits": [],
+    "outcome": "succeeded",
+    "finishedAt": 480
+   },
+   "after": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 170,
+      "end": 290,
+      "ok": false
+     },
+     {
+      "start": 390,
+      "end": 510,
+      "ok": false
+     },
+     {
+      "start": 710,
+      "end": 830,
+      "ok": true
+     }
+    ],
+    "waits": [
+     {
+      "start": 120,
+      "ms": 50
+     },
+     {
+      "start": 290,
+      "ms": 100
+     },
+     {
+      "start": 510,
+      "ms": 200
+     }
+    ],
+    "outcome": "succeeded",
+    "finishedAt": 830
+   }
+  },
+  "3/100": {
+   "before": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 120,
+      "end": 240,
+      "ok": false
+     },
+     {
+      "start": 240,
+      "end": 360,
+      "ok": false
+     },
+     {
+      "start": 360,
+      "end": 480,
+      "ok": true
+     }
+    ],
+    "waits": [],
+    "outcome": "succeeded",
+    "finishedAt": 480
+   },
+   "after": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 220,
+      "end": 340,
+      "ok": false
+     },
+     {
+      "start": 540,
+      "end": 660,
+      "ok": false
+     },
+     {
+      "start": 1060,
+      "end": 1180,
+      "ok": true
+     }
+    ],
+    "waits": [
+     {
+      "start": 120,
+      "ms": 100
+     },
+     {
+      "start": 340,
+      "ms": 200
+     },
+     {
+      "start": 660,
+      "ms": 400
+     }
+    ],
+    "outcome": "succeeded",
+    "finishedAt": 1180
+   }
+  },
+  "3/200": {
+   "before": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 120,
+      "end": 240,
+      "ok": false
+     },
+     {
+      "start": 240,
+      "end": 360,
+      "ok": false
+     },
+     {
+      "start": 360,
+      "end": 480,
+      "ok": true
+     }
+    ],
+    "waits": [],
+    "outcome": "succeeded",
+    "finishedAt": 480
+   },
+   "after": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 320,
+      "end": 440,
+      "ok": false
+     },
+     {
+      "start": 840,
+      "end": 960,
+      "ok": false
+     },
+     {
+      "start": 1760,
+      "end": 1880,
+      "ok": true
+     }
+    ],
+    "waits": [
+     {
+      "start": 120,
+      "ms": 200
+     },
+     {
+      "start": 440,
+      "ms": 400
+     },
+     {
+      "start": 960,
+      "ms": 800
+     }
+    ],
+    "outcome": "succeeded",
+    "finishedAt": 1880
+   }
+  },
+  "3/400": {
+   "before": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 120,
+      "end": 240,
+      "ok": false
+     },
+     {
+      "start": 240,
+      "end": 360,
+      "ok": false
+     },
+     {
+      "start": 360,
+      "end": 480,
+      "ok": true
+     }
+    ],
+    "waits": [],
+    "outcome": "succeeded",
+    "finishedAt": 480
+   },
+   "after": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 520,
+      "end": 640,
+      "ok": false
+     },
+     {
+      "start": 1440,
+      "end": 1560,
+      "ok": false
+     },
+     {
+      "start": 3160,
+      "end": 3280,
+      "ok": true
+     }
+    ],
+    "waits": [
+     {
+      "start": 120,
+      "ms": 400
+     },
+     {
+      "start": 640,
+      "ms": 800
+     },
+     {
+      "start": 1560,
+      "ms": 1600
+     }
+    ],
+    "outcome": "succeeded",
+    "finishedAt": 3280
+   }
+  },
+  "3/800": {
+   "before": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 120,
+      "end": 240,
+      "ok": false
+     },
+     {
+      "start": 240,
+      "end": 360,
+      "ok": false
+     },
+     {
+      "start": 360,
+      "end": 480,
+      "ok": true
+     }
+    ],
+    "waits": [],
+    "outcome": "succeeded",
+    "finishedAt": 480
+   },
+   "after": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 920,
+      "end": 1040,
+      "ok": false
+     },
+     {
+      "start": 2640,
+      "end": 2760,
+      "ok": false
+     },
+     {
+      "start": 4760,
+      "end": 4880,
+      "ok": true
+     }
+    ],
+    "waits": [
+     {
+      "start": 120,
+      "ms": 800
+     },
+     {
+      "start": 1040,
+      "ms": 1600
+     },
+     {
+      "start": 2760,
+      "ms": 2000
+     }
+    ],
+    "outcome": "succeeded",
+    "finishedAt": 4880
+   }
+  },
+  "4/50": {
+   "before": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 120,
+      "end": 240,
+      "ok": false
+     },
+     {
+      "start": 240,
+      "end": 360,
+      "ok": false
+     },
+     {
+      "start": 360,
+      "end": 480,
+      "ok": false
+     }
+    ],
+    "waits": [],
+    "outcome": "gave up",
+    "finishedAt": 480
+   },
+   "after": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 170,
+      "end": 290,
+      "ok": false
+     },
+     {
+      "start": 390,
+      "end": 510,
+      "ok": false
+     },
+     {
+      "start": 710,
+      "end": 830,
+      "ok": false
+     }
+    ],
+    "waits": [
+     {
+      "start": 120,
+      "ms": 50
+     },
+     {
+      "start": 290,
+      "ms": 100
+     },
+     {
+      "start": 510,
+      "ms": 200
+     }
+    ],
+    "outcome": "gave up",
+    "finishedAt": 830
+   }
+  },
+  "4/100": {
+   "before": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 120,
+      "end": 240,
+      "ok": false
+     },
+     {
+      "start": 240,
+      "end": 360,
+      "ok": false
+     },
+     {
+      "start": 360,
+      "end": 480,
+      "ok": false
+     }
+    ],
+    "waits": [],
+    "outcome": "gave up",
+    "finishedAt": 480
+   },
+   "after": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 220,
+      "end": 340,
+      "ok": false
+     },
+     {
+      "start": 540,
+      "end": 660,
+      "ok": false
+     },
+     {
+      "start": 1060,
+      "end": 1180,
+      "ok": false
+     }
+    ],
+    "waits": [
+     {
+      "start": 120,
+      "ms": 100
+     },
+     {
+      "start": 340,
+      "ms": 200
+     },
+     {
+      "start": 660,
+      "ms": 400
+     }
+    ],
+    "outcome": "gave up",
+    "finishedAt": 1180
+   }
+  },
+  "4/200": {
+   "before": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 120,
+      "end": 240,
+      "ok": false
+     },
+     {
+      "start": 240,
+      "end": 360,
+      "ok": false
+     },
+     {
+      "start": 360,
+      "end": 480,
+      "ok": false
+     }
+    ],
+    "waits": [],
+    "outcome": "gave up",
+    "finishedAt": 480
+   },
+   "after": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 320,
+      "end": 440,
+      "ok": false
+     },
+     {
+      "start": 840,
+      "end": 960,
+      "ok": false
+     },
+     {
+      "start": 1760,
+      "end": 1880,
+      "ok": false
+     }
+    ],
+    "waits": [
+     {
+      "start": 120,
+      "ms": 200
+     },
+     {
+      "start": 440,
+      "ms": 400
+     },
+     {
+      "start": 960,
+      "ms": 800
+     }
+    ],
+    "outcome": "gave up",
+    "finishedAt": 1880
+   }
+  },
+  "4/400": {
+   "before": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 120,
+      "end": 240,
+      "ok": false
+     },
+     {
+      "start": 240,
+      "end": 360,
+      "ok": false
+     },
+     {
+      "start": 360,
+      "end": 480,
+      "ok": false
+     }
+    ],
+    "waits": [],
+    "outcome": "gave up",
+    "finishedAt": 480
+   },
+   "after": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 520,
+      "end": 640,
+      "ok": false
+     },
+     {
+      "start": 1440,
+      "end": 1560,
+      "ok": false
+     },
+     {
+      "start": 3160,
+      "end": 3280,
+      "ok": false
+     }
+    ],
+    "waits": [
+     {
+      "start": 120,
+      "ms": 400
+     },
+     {
+      "start": 640,
+      "ms": 800
+     },
+     {
+      "start": 1560,
+      "ms": 1600
+     }
+    ],
+    "outcome": "gave up",
+    "finishedAt": 3280
+   }
+  },
+  "4/800": {
+   "before": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 120,
+      "end": 240,
+      "ok": false
+     },
+     {
+      "start": 240,
+      "end": 360,
+      "ok": false
+     },
+     {
+      "start": 360,
+      "end": 480,
+      "ok": false
+     }
+    ],
+    "waits": [],
+    "outcome": "gave up",
+    "finishedAt": 480
+   },
+   "after": {
+    "attempts": [
+     {
+      "start": 0,
+      "end": 120,
+      "ok": false
+     },
+     {
+      "start": 920,
+      "end": 1040,
+      "ok": false
+     },
+     {
+      "start": 2640,
+      "end": 2760,
+      "ok": false
+     },
+     {
+      "start": 4760,
+      "end": 4880,
+      "ok": false
+     }
+    ],
+    "waits": [
+     {
+      "start": 120,
+      "ms": 800
+     },
+     {
+      "start": 1040,
+      "ms": 1600
+     },
+     {
+      "start": 2760,
+      "ms": 2000
+     }
+    ],
+    "outcome": "gave up",
+    "finishedAt": 4880
+   }
+  }
+ },
+ "diff": "--- a/client.js\n+++ b/client.js\n@@ -1,7 +1,12 @@\n-// retry-client: call send() and try again when it fails.\n+// retry-client: call send() and try again when it fails, waiting longer each time.\n \n+const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));\n+\n async function request(send, opts = {}) {\n   const maxAttempts = opts.maxAttempts ?? 4;\n+  const initialBackoffMs = opts.initialBackoffMs ?? 200;\n+  const maxBackoffMs = opts.maxBackoffMs ?? 2000;\n+  const sleep = opts.sleep ?? defaultSleep;\n   let lastError;\n   for (let attempt = 1; attempt <= maxAttempts; attempt++) {\n     try {\n@@ -9,6 +14,9 @@\n     } catch (err) {\n       lastError = err;\n     }\n+    if (attempt < maxAttempts) {\n+      await sleep(Math.min(initialBackoffMs * 2 ** (attempt - 1), maxBackoffMs));\n+    }\n   }\n   throw lastError;\n }\n"
+}

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>flagd-lite #118: who gets which flag</title>
+<style>
+:root{
+  --ink:#1b1a17; --soft:#77736a; --faint:#e3dfd6; --paper:#fbfaf6;
+  --flip:#d6451b;   /* only meaning: this user's outcome changes when the PR merges */
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans)}
+main{max-width:1180px;margin:0 auto;padding:36px 24px 70px}
+.kicker{font:13px var(--mono);color:var(--soft);margin:0}
+h1{font:650 30px/1.2 var(--sans);margin:6px 0 18px;letter-spacing:-.015em}
+.diff{font:14px/1.7 var(--mono);margin:0 0 26px;white-space:pre;overflow-x:auto}
+.diff .del{color:var(--soft);text-decoration:line-through;text-decoration-color:#b9b4a8}
+.diff .add b{font-weight:600;box-shadow:inset 0 -.45em #f6d4c6}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.rev h2{font:600 15px var(--sans);margin:0}
+.rev h2 code{font:12.5px var(--mono);color:var(--soft);font-weight:400;margin-left:6px}
+.rev .tally{font:13px var(--mono);color:var(--soft);margin:2px 0 0;min-height:1.5em}
+.rev .tally b{color:var(--ink)}
+svg{width:100%;height:auto;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+svg text{font-family:var(--mono);font-size:12px;fill:var(--soft)}
+svg .axis-name{fill:var(--ink);font-size:13px}
+.handle{cursor:ew-resize}
+.handle:focus{outline:none}
+.handle:focus-visible rect{stroke:var(--ink);stroke-width:2}
+.user{cursor:pointer}
+.answer{font:16px/1.5 var(--sans);margin:22px 0 0;max-width:760px}
+.answer b{color:var(--flip);font-weight:650}
+/* trace */
+.trace{margin-top:26px;border-top:1px solid var(--faint);padding-top:16px}
+.trace .who{display:flex;align-items:center;gap:10px;font:14px var(--mono)}
+.trace button{font:14px var(--mono);background:none;border:1px solid var(--ink);color:var(--ink);padding:3px 10px;cursor:pointer}
+.trace button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:10px;font:13.5px/1.75 var(--mono)}
+.calc .row{white-space:pre;overflow-x:auto}
+.calc .res{font-weight:600}
+.calc .res.flip{color:var(--flip)}
+.ledger{margin-top:30px;border-top:1px solid var(--faint);padding-top:14px;display:grid;grid-template-columns:120px 1fr;gap:6px 18px;font-size:14px;max-width:900px}
+.ledger dt{font:12px var(--mono);color:var(--soft);padding-top:2px}
+.ledger dd{margin:0}
+.ledger code{font:13px var(--mono)}
+footer{margin-top:30px;font:12.5px/1.6 var(--mono);color:var(--soft)}
+footer b{color:var(--ink)}
+@media (max-width:760px){
+  .pair,.calc{grid-template-columns:1fr}
+  .ledger{grid-template-columns:1fr}
+  .ledger dt{padding-top:8px}
+  h1{font-size:25px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<p class="kicker">flagd-lite · pull request #118 · fictional</p>
+<h1>Who gets which flag, before and after #118</h1>
+
+<div class="diff" id="diff"></div>
+
+<div class="pair">
+  <section class="rev" aria-labelledby="h-before">
+    <h2 id="h-before">Before<code>main 3f9c2a1</code></h2>
+    <p class="tally" id="t-before"></p>
+    <svg id="s-before" viewBox="0 0 540 300" role="group" aria-label="before: users placed by bucket on both flags"></svg>
+  </section>
+  <section class="rev" aria-labelledby="h-after">
+    <h2 id="h-after">After<code>pr-118 8be04d7</code></h2>
+    <p class="tally" id="t-after"></p>
+    <svg id="s-after" viewBox="0 0 540 300" role="group" aria-label="after: users placed by bucket on both flags"></svg>
+  </section>
+</div>
+
+<p class="answer" id="answer" aria-live="polite"></p>
+
+<section class="trace" aria-label="one user through both revisions">
+  <div class="who">
+    <button id="uprev" aria-label="previous user">←</button>
+    <span id="uname"></span>
+    <button id="unext" aria-label="next user">→</button>
+    <span style="color:var(--soft)">or click any user above</span>
+  </div>
+  <div class="calc">
+    <div id="c-before"></div>
+    <div id="c-after"></div>
+  </div>
+</section>
+
+<dl class="ledger">
+  <dt>contract</dt>
+  <dd>A user keeps their bucket across deploys (<code>docs/rollout.md:14</code>). #118 moves every running flag to new buckets.</dd>
+  <dt>tested</dt>
+  <dd><code>test_rollout.py::test_percentage</code> checks that about 20% are on. Nothing checks <em>which</em> users.</dd>
+  <dt>not verified</dt>
+  <dd>Whether experiment analysis reads the old bucket from stored events.</dd>
+</dl>
+
+<footer>
+  <b>Modelled, not observed.</b> flagd-lite is fictional. Both bucket functions are reimplemented here with
+  32-bit FNV-1a and run on 60 sample users in your browser. Nothing was deployed or measured.
+</footer>
+</main>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+function fnv1a(s) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h >>> 0;
+}
+const FLAGS = ["new-checkout", "dark-mode"];
+const USERS = Array.from({ length: 60 }, (_, i) => "u" + (1001 + i * 7));
+const REV = {
+  before: { bucket: (flag, u) => fnv1a(u) % 100, expr: (flag, u) => `fnv1a("${u}")` },
+  after:  { bucket: (flag, u) => fnv1a(flag + ":" + u) % 100, expr: (flag, u) => `fnv1a("${flag}:${u}")` },
+};
+const S = { pct: { "new-checkout": 20, "dark-mode": 30 }, sel: 0 };
+const on = (rev, flag, u) => REV[rev].bucket(flag, u) < S.pct[flag];
+const flips = (u) => on("before", "new-checkout", u) !== on("after", "new-checkout", u);
+
+// diff: built with textContent, so nothing in it is parsed as HTML
+(function diff() {
+  const d = $("diff");
+  const line = (cls, pre, txt, hl) => {
+    const el = document.createElement("div"); el.className = cls;
+    el.append(pre);
+    if (hl) { const [a, b, c] = txt; el.append(a); const bb = document.createElement("b"); bb.textContent = b; el.append(bb, c); }
+    else el.append(txt);
+    return el;
+  };
+  d.append(
+    line("ctx", "  ", "# flagd/rollout.py:31  def is_on(flag_key, user_id, pct):"),
+    line("del", "- ", "      bucket = fnv1a(user_id) % 100"),
+    line("add", "+ ", ["      bucket = fnv1a(", "flag_key + \":\" + ", "user_id) % 100"], true),
+    line("ctx", "  ", "      return bucket < pct"));
+})();
+
+// geometry: one horizontal line per flag, users sit at their bucket
+const X0 = 30, X1 = 520, Y = { "new-checkout": 70, "dark-mode": 236 };
+const x = (b) => X0 + (b + 0.5) * (X1 - X0) / 100;
+const bFromX = (vx) => Math.max(0, Math.min(100, Math.round((vx - X0) * 100 / (X1 - X0))));
+
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+function draw(rev) {
+  const svg = $("s-" + rev);
+  svg.textContent = "";
+  const sel = USERS[S.sel];
+  // strings first, so dots sit on top
+  const g = el("g", {}, svg);
+  for (const u of USERS) {
+    const a = REV[rev].bucket("new-checkout", u), b = REV[rev].bucket("dark-mode", u);
+    const both = on(rev, "new-checkout", u) && on(rev, "dark-mode", u);
+    el("path", {
+      d: `M${x(a)},${Y["new-checkout"] + 7} L${x(b)},${Y["dark-mode"] - 7}`,
+      stroke: u === sel ? "#1b1a17" : both ? "#1b1a17" : "#d8d3c8",
+      "stroke-width": u === sel ? 2.4 : both ? 1.4 : 0.8, fill: "none",
+    }, g);
+  }
+  for (const flag of FLAGS) {
+    const y = Y[flag], p = S.pct[flag];
+    el("text", { x: X0, y: flag === "new-checkout" ? y - 34 : y + 46, class: "axis-name" }, svg).textContent = flag;
+    // the "on" range: a band under the line
+    el("rect", { x: X0, y: y - 3, width: x(p - 0.5) - X0, height: 6, fill: "#1b1a17" }, svg);
+    el("rect", { x: x(p - 0.5), y: y - 1, width: X1 - x(p - 0.5), height: 2, fill: "#e3dfd6" }, svg);
+    for (const t of [0, 50, 100]) {
+      el("text", { x: X0 + t * (X1 - X0) / 100, y: flag === "new-checkout" ? y - 14 : y + 24, "text-anchor": "middle", "font-size": 10 }, svg).textContent = t;
+    }
+    // users on this line
+    for (const u of USERS) {
+      const b = REV[rev].bucket(flag, u), isOn = b < p;
+      const flip = flag === "new-checkout" && flips(u);
+      const c = el("circle", {
+        cx: x(b), cy: y + (flag === "new-checkout" ? -7 : 7), r: u === sel ? 5.5 : 4,
+        fill: isOn ? "#1b1a17" : "#fbfaf6",
+        stroke: flip ? "#d6451b" : "#1b1a17", "stroke-width": flip ? 2.2 : 1, class: "user",
+      }, svg);
+      el("title", {}, c).textContent = `${u}: bucket ${b}, ${isOn ? "on" : "off"}`;
+      c.addEventListener("click", () => { S.sel = USERS.indexOf(u); render(); });
+    }
+    // handle: drag the end of the band
+    const h = el("g", { class: "handle", tabindex: 0, role: "slider", "aria-label": `${flag} rollout percent`,
+      "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": p }, svg);
+    el("rect", { x: x(p - 0.5) - 7, y: y - 26, width: 14, height: 52, fill: "transparent", stroke: "none" }, h);
+    el("path", { d: `M${x(p - 0.5)},${y - 18} L${x(p - 0.5)},${y + 18}`, stroke: "#1b1a17", "stroke-width": 2 }, h);
+    el("text", { x: x(p - 0.5) + 6, y: flag === "new-checkout" ? y + 24 : y - 14, fill: "#1b1a17", "font-size": 12 }, h).textContent = p + "%";
+    h.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); h.setPointerCapture(e.pointerId);
+      const move = (ev) => {
+        const r = svg.getBoundingClientRect();
+        S.pct[flag] = bFromX((ev.clientX - r.left) * 540 / r.width); render(true, rev, flag);
+      };
+      const up = () => { h.removeEventListener("pointermove", move); h.removeEventListener("pointerup", up); render(); };
+      h.addEventListener("pointermove", move); h.addEventListener("pointerup", up);
+    });
+    h.addEventListener("keydown", (e) => {
+      const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[e.key];
+      if (d === undefined) return;
+      e.preventDefault(); S.pct[flag] = Math.max(0, Math.min(100, S.pct[flag] + d)); render();
+      const again = document.querySelector(`#s-${rev} .handle[aria-label="${flag} rollout percent"]`); if (again) again.focus();
+    });
+  }
+}
+
+function tally(rev) {
+  const both = USERS.filter(u => on(rev, "new-checkout", u) && on(rev, "dark-mode", u)).length;
+  const c = USERS.filter(u => on(rev, "new-checkout", u)).length;
+  const d = USERS.filter(u => on(rev, "dark-mode", u)).length;
+  return { both, c, d };
+}
+
+function render(dragging, keepRev, keepFlag) {
+  for (const rev of ["before", "after"]) {
+    // while dragging, keep the handle under the pointer alive: redraw only the other panel fully
+    if (dragging && rev === keepRev) {
+      redrawInPlace(rev); continue;
+    }
+    draw(rev);
+    const t = tally(rev);
+    $("t-" + rev).innerHTML = `on for both: <b>${t.both}</b> of 60 users`;
+  }
+  const nflip = USERS.filter(flips).length;
+  const tb = tally("before"), ta = tally("after");
+  $("answer").innerHTML =
+    `Same users, same percentages. Before, everyone on <code>new-checkout</code> is also on <code>dark-mode</code> ` +
+    `(${tb.both} of ${tb.c}). After, it is ${ta.both} of ${ta.c}. And <b>${nflip} users switch <code>new-checkout</code> on or off</b> the moment this merges.`;
+  trace();
+}
+
+// redraw the panel being dragged without destroying the captured handle
+function redrawInPlace(rev) {
+  const svg = $("s-" + rev), handles = [...svg.querySelectorAll(".handle")];
+  [...svg.childNodes].forEach(n => { if (!handles.includes(n)) n.remove(); });
+  const tmp = document.createElementNS(NS, "svg");
+  tmp.id = "tmp"; document.body.appendChild(tmp);
+  const real = svg.id; svg.id = "x-" + real; tmp.id = real;
+  draw(rev);
+  tmp.id = "tmp"; svg.id = real;
+  [...tmp.childNodes].filter(n => !(n.classList && n.classList.contains("handle"))).forEach(n => svg.insertBefore(n, handles[0]));
+  // move the existing handles to the new values
+  handles.forEach((h, i) => {
+    const flag = FLAGS[i], p = S.pct[flag], y = Y[flag], hx = x(p - 0.5);
+    h.setAttribute("aria-valuenow", p);
+    h.querySelector("rect").setAttribute("x", hx - 7);
+    h.querySelector("path").setAttribute("d", `M${hx},${y - 18} L${hx},${y + 18}`);
+    const t = h.querySelector("text"); t.setAttribute("x", hx + 6); t.textContent = p + "%";
+  });
+  tmp.remove();
+  const t = tally(rev);
+  $("t-" + rev).innerHTML = `on for both: <b>${t.both}</b> of 60 users`;
+}
+
+function trace() {
+  const u = USERS[S.sel];
+  $("uname").textContent = u;
+  for (const rev of ["before", "after"]) {
+    const box = $("c-" + rev); box.textContent = "";
+    for (const flag of FLAGS) {
+      const b = REV[rev].bucket(flag, u), isOn = b < S.pct[flag];
+      const row = document.createElement("div"); row.className = "row";
+      row.append(`${REV[rev].expr(flag, u)} % 100 = ${String(b).padStart(2)}  `);
+      const res = document.createElement("span");
+      res.className = "res" + (flag === "new-checkout" && flips(u) ? " flip" : "");
+      res.textContent = `${b} < ${S.pct[flag]}  ${isOn ? "on " : "off"}  ${flag}`;
+      row.append(res); box.append(row);
+    }
+  }
+}
+
+$("uprev").onclick = () => { S.sel = (S.sel + USERS.length - 1) % USERS.length; render(); };
+$("unext").onclick = () => { S.sel = (S.sel + 1) % USERS.length; render(); };
+// start on a user whose outcome changes, so the first view already shows the point
+S.sel = Math.max(0, USERS.findIndex(flips));
+render();
+</script>
+</body>
+</html>

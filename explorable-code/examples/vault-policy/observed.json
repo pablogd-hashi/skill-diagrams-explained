@@ -1,0 +1,481 @@
+{
+ "observed_at": "2026-12-07T07:57:48+00:00",
+ "vault_version": "1.18.3",
+ "server": "vault server -dev (in-memory, localhost only)",
+ "mount": {
+  "path": "secret/",
+  "type": "kv",
+  "options": {
+   "version": "2"
+  }
+ },
+ "token_note": "each token is created with exactly one policy and no_default_policy=true",
+ "results": {
+  "payments-api": {
+   "payments/api/db": {
+    "read": {
+     "request": "GET /v1/secret/data/payments/api/db",
+     "status": 200,
+     "returned_fields": [
+      "password",
+      "username"
+     ]
+    },
+    "list": {
+     "request": "LIST /v1/secret/metadata/payments/api/",
+     "status": 200,
+     "keys": [
+      "config",
+      "db"
+     ]
+    },
+    "write": {
+     "request": "POST /v1/secret/data/payments/api/db",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "delete": {
+     "request": "DELETE /v1/secret/data/payments/api/db",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    }
+   },
+   "payments/api/config": {
+    "read": {
+     "request": "GET /v1/secret/data/payments/api/config",
+     "status": 200,
+     "returned_fields": [
+      "region"
+     ]
+    },
+    "list": {
+     "request": "LIST /v1/secret/metadata/payments/api/",
+     "status": 200,
+     "keys": [
+      "config",
+      "db"
+     ]
+    },
+    "write": {
+     "request": "POST /v1/secret/data/payments/api/config",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "delete": {
+     "request": "DELETE /v1/secret/data/payments/api/config",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    }
+   },
+   "payments/api-admin/token": {
+    "read": {
+     "request": "GET /v1/secret/data/payments/api-admin/token",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "list": {
+     "request": "LIST /v1/secret/metadata/payments/api-admin/",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "write": {
+     "request": "POST /v1/secret/data/payments/api-admin/token",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "delete": {
+     "request": "DELETE /v1/secret/data/payments/api-admin/token",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    }
+   },
+   "billing/worker/db": {
+    "read": {
+     "request": "GET /v1/secret/data/billing/worker/db",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "list": {
+     "request": "LIST /v1/secret/metadata/billing/worker/",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "write": {
+     "request": "POST /v1/secret/data/billing/worker/db",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "delete": {
+     "request": "DELETE /v1/secret/data/billing/worker/db",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    }
+   },
+   "payments/api/missing": {
+    "read": {
+     "request": "GET /v1/secret/data/payments/api/missing",
+     "status": 404
+    },
+    "list": {
+     "request": "LIST /v1/secret/metadata/payments/api/",
+     "status": 200,
+     "keys": [
+      "config",
+      "db"
+     ]
+    },
+    "write": {
+     "request": "POST /v1/secret/data/payments/api/missing",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "delete": {
+     "request": "DELETE /v1/secret/data/payments/api/missing",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    }
+   }
+  },
+  "payments-api-loose": {
+   "payments/api/db": {
+    "read": {
+     "request": "GET /v1/secret/data/payments/api/db",
+     "status": 200,
+     "returned_fields": [
+      "password",
+      "username"
+     ]
+    },
+    "list": {
+     "request": "LIST /v1/secret/metadata/payments/api/",
+     "status": 200,
+     "keys": [
+      "config",
+      "db"
+     ]
+    },
+    "write": {
+     "request": "POST /v1/secret/data/payments/api/db",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "delete": {
+     "request": "DELETE /v1/secret/data/payments/api/db",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    }
+   },
+   "payments/api/config": {
+    "read": {
+     "request": "GET /v1/secret/data/payments/api/config",
+     "status": 200,
+     "returned_fields": [
+      "region"
+     ]
+    },
+    "list": {
+     "request": "LIST /v1/secret/metadata/payments/api/",
+     "status": 200,
+     "keys": [
+      "config",
+      "db"
+     ]
+    },
+    "write": {
+     "request": "POST /v1/secret/data/payments/api/config",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "delete": {
+     "request": "DELETE /v1/secret/data/payments/api/config",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    }
+   },
+   "payments/api-admin/token": {
+    "read": {
+     "request": "GET /v1/secret/data/payments/api-admin/token",
+     "status": 200,
+     "returned_fields": [
+      "value"
+     ]
+    },
+    "list": {
+     "request": "LIST /v1/secret/metadata/payments/api-admin/",
+     "status": 200,
+     "keys": [
+      "token"
+     ]
+    },
+    "write": {
+     "request": "POST /v1/secret/data/payments/api-admin/token",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "delete": {
+     "request": "DELETE /v1/secret/data/payments/api-admin/token",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    }
+   },
+   "billing/worker/db": {
+    "read": {
+     "request": "GET /v1/secret/data/billing/worker/db",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "list": {
+     "request": "LIST /v1/secret/metadata/billing/worker/",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "write": {
+     "request": "POST /v1/secret/data/billing/worker/db",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "delete": {
+     "request": "DELETE /v1/secret/data/billing/worker/db",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    }
+   },
+   "payments/api/missing": {
+    "read": {
+     "request": "GET /v1/secret/data/payments/api/missing",
+     "status": 404
+    },
+    "list": {
+     "request": "LIST /v1/secret/metadata/payments/api/",
+     "status": 200,
+     "keys": [
+      "config",
+      "db"
+     ]
+    },
+    "write": {
+     "request": "POST /v1/secret/data/payments/api/missing",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "delete": {
+     "request": "DELETE /v1/secret/data/payments/api/missing",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    }
+   }
+  },
+  "billing-worker": {
+   "payments/api/db": {
+    "read": {
+     "request": "GET /v1/secret/data/payments/api/db",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "list": {
+     "request": "LIST /v1/secret/metadata/payments/api/",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "write": {
+     "request": "POST /v1/secret/data/payments/api/db",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "delete": {
+     "request": "DELETE /v1/secret/data/payments/api/db",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    }
+   },
+   "payments/api/config": {
+    "read": {
+     "request": "GET /v1/secret/data/payments/api/config",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "list": {
+     "request": "LIST /v1/secret/metadata/payments/api/",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "write": {
+     "request": "POST /v1/secret/data/payments/api/config",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "delete": {
+     "request": "DELETE /v1/secret/data/payments/api/config",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    }
+   },
+   "payments/api-admin/token": {
+    "read": {
+     "request": "GET /v1/secret/data/payments/api-admin/token",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "list": {
+     "request": "LIST /v1/secret/metadata/payments/api-admin/",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "write": {
+     "request": "POST /v1/secret/data/payments/api-admin/token",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "delete": {
+     "request": "DELETE /v1/secret/data/payments/api-admin/token",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    }
+   },
+   "billing/worker/db": {
+    "read": {
+     "request": "GET /v1/secret/data/billing/worker/db",
+     "status": 200,
+     "returned_fields": [
+      "password",
+      "username"
+     ]
+    },
+    "list": {
+     "request": "LIST /v1/secret/metadata/billing/worker/",
+     "status": 200,
+     "keys": [
+      "db"
+     ]
+    },
+    "write": {
+     "request": "POST /v1/secret/data/billing/worker/db",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "delete": {
+     "request": "DELETE /v1/secret/data/billing/worker/db",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    }
+   },
+   "payments/api/missing": {
+    "read": {
+     "request": "GET /v1/secret/data/payments/api/missing",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "list": {
+     "request": "LIST /v1/secret/metadata/payments/api/",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "write": {
+     "request": "POST /v1/secret/data/payments/api/missing",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    },
+    "delete": {
+     "request": "DELETE /v1/secret/data/payments/api/missing",
+     "status": 403,
+     "errors": [
+      "1 error occurred:\n\t* permission denied\n\n"
+     ]
+    }
+   }
+  }
+ },
+ "invalid_token": {
+  "request": "GET /v1/secret/data/payments/api/db",
+  "status": 403,
+  "errors": [
+   "2 errors occurred:\n\t* permission denied\n\t* invalid token\n\n"
+  ]
+ }
+}

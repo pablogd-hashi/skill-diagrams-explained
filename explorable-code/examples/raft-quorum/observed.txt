@@ -1,0 +1,11 @@
+observed 2026-12-07T08:08:19Z | Vault v1.18.3 | integrated storage (Raft), 5 voters on localhost
+peers: n1 voter (leader), n2 voter, n3 voter, n4 voter, n5 voter
+
+## stop voters one at a time (quorum for 5 voters is 3)
+  write ACCEPTED (via n1)   5 of 5 running
+  write ACCEPTED (via n1)   4 of 5 running
+  write ACCEPTED (via n2)   3 of 5 running, the first leader (n1) is among the stopped
+  write FAILED               2 of 5 running   | Code: 500. Errors: * local node not active but active cluster node not found 
+
+## start one voter again
+  write ACCEPTED (via n2)   3 of 5 running again

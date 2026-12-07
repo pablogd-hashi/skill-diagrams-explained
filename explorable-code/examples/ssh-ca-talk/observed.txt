@@ -1,0 +1,44 @@
+observed 2026-12-07T07:58:46Z | Vault v1.18.3 dev server | OpenSSH_9.9p2, LibreSSL 3.3.6
+
+## 1. AppRole login (role_id + secret_id in, token out)
+token_policies: ['aap-ssh-policy', 'default'] | lease_duration: 3600 s | client_token: hvs.(redacted)
+
+## 2. POST ssh-client-signer/sign/aap-role with the AAP token: only the public key is sent
+200, signed_key returned. ssh-keygen -L:
+TMP/aap-cert.pub:
+        Type: ssh-ed25519-cert-v01@openssh.com user certificate
+        Public key: ED25519-CERT SHA256:OJrdrmRU8+j67VihwzjI4xRZxUQc/2Ntjun3/HMCkPI
+        Signing CA: RSA SHA256:HJu1Yvdm6T0Vy1Fi3schjiBb0yrBic1BSDXokFiiM4A (using rsa-sha2-256)
+        Key ID: "vault-approle-389addae6454f3e8faed58a1c338c8e31459c5441cff636d8ee9f7fc730290f2"
+        Serial: 9525842478965456377
+        Valid: from 2026-12-07T08:58:18 to 2026-12-07T09:28:48
+        Principals: 
+                rhel
+        Critical Options: (none)
+        Extensions: (none)
+
+## 3. The same token asks for something its policy does not name
+issue/aap-role -> Code: 403 permission denied
+sign with ttl=4h (role max_ttl=1h) -> Error writing data to ssh-client-signer/sign/aap-role: Error making API request.  URL: PUT http://127.0.0.1:18200/v1/ssh-client-signer/sign/aap-role Code: 400. Errors:  * ttl is larger than maximum allowed 3600 
+
+## 4. sshd on 127.0.0.1:22222 with TrustedUserCAKeys = the Vault CA public key, logging in as LOCALUSER
+  ACCEPTED  certificate for principal LOCALUSER, ttl 5m
+      sshd: Accepted certificate ID "vault-approle-389addae6454f3e8faed58a1c338c8e31459c5441cff636d8ee9f7fc730290f2" (serial 16173665334723199330) signed by RSA CA SHA256:HJu1Yvdm6T0Vy1Fi3schjiBb0yrBic1BSDXokFiiM4A via TMP/ca.pub
+      sshd: Accepted certificate ID "vault-approle-389addae6454f3e8faed58a1c338c8e31459c5441cff636d8ee9f7fc730290f2" (serial 16173665334723199330) signed by RSA CA SHA256:HJu1Yvdm6T0Vy1Fi3schjiBb0yrBic1BSDXokFiiM4A via TMP/ca.pub
+      sshd: Accepted publickey for LOCALUSER from 127.0.0.1 port 61591 ssh2: ED25519-CERT SHA256:OJrdrmRU8+j67VihwzjI4xRZxUQc/2Ntjun3/HMCkPI ID vault-approle-389addae6454f3e8faed58a1c338c8e31459c5441cff636d8ee9f7fc730290f2 (serial 16173665334723199330) CA RSA SHA256:HJu1Yvdm6T0Vy1Fi3schjiBb0yrBic1BSDXokFiiM4A
+  REFUSED  certificate for principal rhel (the role default), logging in as LOCALUSER
+      sshd: Certificate invalid: name is not a listed principal
+      sshd: Failed publickey for LOCALUSER from 127.0.0.1 port 61599 ssh2: ED25519-CERT SHA256:OJrdrmRU8+j67VihwzjI4xRZxUQc/2Ntjun3/HMCkPI ID vault-approle-389addae6454f3e8faed58a1c338c8e31459c5441cff636d8ee9f7fc730290f2 (serial 9525842478965456377) CA RSA SHA256:HJu1Yvdm6T0Vy1Fi3schjiBb0yrBic1BSDXokFiiM4A
+      sshd: Failed publickey for LOCALUSER from 127.0.0.1 port 61599 ssh2: ED25519 SHA256:OJrdrmRU8+j67VihwzjI4xRZxUQc/2Ntjun3/HMCkPI
+  REFUSED  certificate for LOCALUSER with ttl 3s, used 5s later
+      sshd: Certificate invalid: expired
+      sshd: Failed publickey for LOCALUSER from 127.0.0.1 port 61664 ssh2: ED25519-CERT SHA256:OJrdrmRU8+j67VihwzjI4xRZxUQc/2Ntjun3/HMCkPI ID vault-approle-389addae6454f3e8faed58a1c338c8e31459c5441cff636d8ee9f7fc730290f2 (serial 7772744431866227100) CA RSA SHA256:HJu1Yvdm6T0Vy1Fi3schjiBb0yrBic1BSDXokFiiM4A
+      sshd: Failed publickey for LOCALUSER from 127.0.0.1 port 61664 ssh2: ED25519 SHA256:OJrdrmRU8+j67VihwzjI4xRZxUQc/2Ntjun3/HMCkPI
+  REFUSED  certificate for LOCALUSER signed by a different CA
+      sshd: Failed publickey for LOCALUSER from 127.0.0.1 port 61679 ssh2: ED25519-CERT SHA256:OJrdrmRU8+j67VihwzjI4xRZxUQc/2Ntjun3/HMCkPI ID vault-token-389addae6454f3e8faed58a1c338c8e31459c5441cff636d8ee9f7fc730290f2 (serial 5574322016821012472) CA RSA SHA256:GHQyPnQG7W5GzWnl+p5oFIxE+Y1Hv8y5dwLJHeAM+So
+      sshd: Failed publickey for LOCALUSER from 127.0.0.1 port 61679 ssh2: ED25519 SHA256:OJrdrmRU8+j67VihwzjI4xRZxUQc/2Ntjun3/HMCkPI
+  REFUSED  the same private key with no certificate at all
+      sshd: Failed publickey for LOCALUSER from 127.0.0.1 port 61683 ssh2: ED25519 SHA256:OJrdrmRU8+j67VihwzjI4xRZxUQc/2Ntjun3/HMCkPI
+      sshd: Certificate invalid: name is not a listed principal
+      sshd: Failed publickey for LOCALUSER from 127.0.0.1 port 61683 ssh2: ED25519-CERT SHA256:OJrdrmRU8+j67VihwzjI4xRZxUQc/2Ntjun3/HMCkPI ID vault-approle-389addae6454f3e8faed58a1c338c8e31459c5441cff636d8ee9f7fc730290f2 (serial 9525842478965456377) CA RSA SHA256:HJu1Yvdm6T0Vy1Fi3schjiBb0yrBic1BSDXokFiiM4A
+  (expired case) ssh-keygen -L: Valid: from 2026-12-07T08:58:20 to 2026-12-07T08:58:53

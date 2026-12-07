@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vault SSH CA with AAP: signing an existing key</title>
+<style id="kit">
+/* explorable-code kit: one figure vocabulary as HTML and CSS.
+   Tiles, badges, column headers, connectors with an open circle and an arrowhead, dashed boundaries, black outcome
+   boxes, a numbered key. Black, white and grey. Red only for a refusal or a failure. */
+:root{
+  --bg:#FFFFFF;--text:#000000;--muted:#656A76;--line:#3B3D45;--stroke:#C2C5CB;--tile:#FFFFFF;--faint:#F1F2F3;
+  --black:#000000;--ontext:#FFFFFF;--deny:#C8281E;
+  --sans:Inter,"Helvetica Neue",Helvetica,Arial,sans-serif;
+  --mono:"JetBrains Mono","SF Mono",Menlo,Consolas,monospace;
+  --t-xs:clamp(11.5px,.25vw + 10.5px,13px);--t-s:clamp(13px,.3vw + 11.5px,14.5px);--t-m:clamp(14.5px,.35vw + 12.5px,16px);
+  --t-l:clamp(16px,.5vw + 13px,19px);--t-xl:clamp(20px,1.1vw + 14px,26px);--t-xxl:clamp(30px,2.6vw + 16px,48px);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#15181E;--text:#EFEFF1;--muted:#A3A7B0;--line:#C2C5CB;--stroke:#4C515C;--tile:#1B1F26;--faint:#1F242C;
+  --black:#EFEFF1;--ontext:#15181E;--deny:#F97066}}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;min-height:100dvh;color:var(--text);font:400 var(--t-m)/1.45 var(--sans)}
+main{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,36px) clamp(14px,2.5vw,30px) 48px}
+h1{font:500 var(--t-xl)/1.2 var(--sans);margin:0 0 clamp(14px,2vw,24px)}
+code,.mono{font-family:var(--mono);font-size:.93em}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* column header: a rule with the label under it */
+.head{border-top:2px solid var(--text);padding-top:6px;font:500 var(--t-m)/1.2 var(--sans)}
+
+/* icon tile with a caption under it */
+.tile{display:inline-flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;position:relative;text-align:center;font:400 var(--t-s)/1.2 var(--sans)}
+.tile .sq{width:48px;height:48px;display:grid;place-items:center;background:var(--tile);border:1.2px solid var(--stroke);border-radius:3px}
+.tile svg{width:24px;height:24px;display:block}
+.tile.on .sq{background:var(--black);border-color:var(--black);color:var(--ontext)}
+.tile.off .sq{border-style:dashed;border-color:var(--deny);color:var(--muted)}
+.tile.off{color:var(--deny)}
+.tile .badge{position:absolute;top:-9px;left:calc(50% + 15px)}
+button.tile:hover .sq{border-color:var(--text)}
+
+/* numbered badge and the key it points into */
+.badge{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--black);color:var(--ontext);font:700 12px/1 var(--sans);flex:none}
+.key{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.key li{display:flex;gap:10px;align-items:baseline;padding:4px 6px;font-size:var(--t-m)}
+.key li .badge{transform:translateY(3px)}
+.key li.later{color:var(--stroke)}
+.key li.later .badge{background:var(--stroke)}
+.key li.now{background:var(--faint)}
+.key li.fail{color:var(--deny)}
+.key li.fail .badge{background:var(--deny)}
+.key button{background:none;border:0;padding:0;text-align:left;display:flex;gap:10px;align-items:baseline;width:100%}
+
+/* connector: open circle at the start, arrowhead at the end, a short label on it */
+.conn{position:relative;display:block;height:22px;min-width:48px;font:var(--t-xs)/1 var(--mono);color:var(--line);text-align:center;white-space:nowrap}
+.conn::before{content:"";position:absolute;left:7px;right:7px;top:16px;border-top:1.5px solid currentColor}
+.conn i{font-style:normal;position:relative;top:-1px;color:var(--text)}
+.conn b{position:absolute;top:12.5px;width:8px;height:8px;border:1.5px solid currentColor;border-radius:50%;background:var(--bg)}
+.conn s{position:absolute;top:11.5px;border:5.5px solid transparent}
+.conn.r b{left:0}.conn.r s{right:-3px;border-left:8px solid currentColor;border-right:0}
+.conn.l b{right:0}.conn.l s{left:-3px;border-right:8px solid currentColor;border-left:0}
+.conn.dot::before{border-top-style:dotted;border-top-width:2px}
+.conn.idle{color:var(--stroke)}.conn.idle i{color:var(--stroke)}
+.conn.fail{color:var(--deny)}.conn.fail i{color:var(--deny)}
+
+/* containers and boundaries: label sits on the top border */
+.box{position:relative;border:1.2px solid var(--stroke);border-radius:3px;padding:18px 14px 12px}
+.box>.lab{position:absolute;top:-.72em;left:12px;background:var(--bg);padding:0 6px;font:500 var(--t-s)/1.4 var(--sans)}
+.box.dash{border:1.2px dashed var(--muted)}
+.box.dash>.lab{color:var(--muted);font-weight:400}
+
+/* outcome: solid black when it happened, outlined when it did not */
+.out{display:inline-block;padding:7px 14px;border-radius:3px;background:var(--black);color:var(--ontext);border:1.5px solid var(--black);font:500 var(--t-m)/1.2 var(--sans)}
+.out.no{background:none;color:var(--deny);border-color:var(--deny)}
+.out.idle{background:none;color:var(--muted);border-color:var(--stroke)}
+
+/* controls */
+.btn{background:var(--tile);border:1.2px solid var(--stroke);border-radius:3px;padding:5px 11px;font:400 var(--t-s)/1.2 var(--sans)}
+.btn:hover{border-color:var(--text)}
+.btn[aria-pressed="true"]{background:var(--black);border-color:var(--black);color:var(--ontext)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.mono{font-family:var(--mono)}
+.seg{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.lbl{color:var(--muted);font-size:var(--t-s)}
+
+/* source listing */
+.src{margin:0;padding:0;list-style:none;font:var(--t-s)/2 var(--mono);white-space:pre}
+.src li{display:flex;gap:10px;padding:0 8px 0 4px;border-left:2px solid transparent;align-items:center}
+.src .n{color:var(--muted);width:2ch;text-align:right;flex:none}
+.src li.skip{color:var(--stroke)}.src li.skip .n{color:var(--stroke)}
+.src li.now{background:var(--faint);border-left-color:var(--text)}
+.src li.fail{color:var(--deny)}
+.src .badges{display:inline-flex;gap:3px;margin-left:auto;padding-left:10px}
+pre.mono{font:var(--t-s)/1.6 var(--mono);margin:0;white-space:pre-wrap;word-break:break-word}
+
+/* the one line under a figure */
+.note{border-top:1px solid var(--stroke);margin-top:clamp(18px,3vw,30px);padding-top:8px;color:var(--muted);font-size:var(--t-s);max-width:none}
+details.note summary{cursor:pointer}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+<style>
+.fig{display:grid;grid-template-columns:120px minmax(150px,1fr) 120px minmax(110px,.8fr) 120px;gap:0;align-items:center;overflow-x:auto;padding-bottom:6px}
+.fig .head{margin:0 6px 14px}
+.fig .t{justify-self:center;padding:8px 0}
+.fig .m{display:flex;align-items:center;gap:6px;padding:0 2px;height:clamp(40px,3.6vw,48px)}
+.fig .m .conn{flex:1}
+.fig .m.later .badge{background:var(--stroke)}
+.fig .m.now{background:var(--faint)}
+.fig .t.later{opacity:.35}
+.under{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 40px;margin-top:16px;align-items:start}
+.nav{margin:12px 0 8px}
+.cert .f{background:var(--faint);padding:0 3px}
+.cert .f.bad{color:var(--deny);font-weight:700}
+.cert .dim{color:var(--muted)}
+.host{margin-top:20px;display:grid;gap:10px}
+.host .cfg{font:var(--t-s) var(--mono);text-align:left;white-space:normal;word-break:break-all}
+.host .cfg[aria-pressed="false"]{background:none;border-style:dashed;color:var(--muted);text-decoration:line-through}
+.host .cfg[aria-pressed="true"]{background:var(--tile);color:var(--text);border-color:var(--text)}
+input[type=range]{accent-color:var(--text);width:min(200px,100%)}
+.log{font:var(--t-xs) var(--mono);color:var(--muted);margin:8px 0 0;word-break:break-word}
+.why{margin:6px 0 0;font-size:var(--t-m)}
+@media (max-width:860px){.under{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>Vault SSH CA with AAP: signing an existing key</h1>
+
+<div class="fig" id="fig" role="group" aria-label="Who sends what to whom"></div>
+
+<div class="row nav">
+  <button class="btn" id="prev" aria-label="Previous step">←</button>
+  <button class="btn" id="next" aria-label="Next step">→</button>
+</div>
+
+<div class="under">
+  <ol class="key" id="key" aria-live="polite"></ol>
+  <div>
+    <div class="box cert"><span class="lab mono" id="cert-lab"></span><pre class="mono" id="cert"></pre></div>
+    <div class="box dash host" id="host">
+      <span class="lab">Target VM</span>
+      <button class="btn cfg" id="trust" aria-pressed="true" aria-label="sshd_config line that trusts the Vault CA. Activate to remove or restore it.">TrustedUserCAKeys /etc/ssh/trusted-user-ca-keys.pem</button>
+      <div class="row"><span class="lbl" id="l-ttl">TTL</span><span class="seg" id="ttl" role="group" aria-labelledby="l-ttl"></span></div>
+      <div class="row"><label class="lbl" for="clock">Connects</label><input id="clock" type="range" min="0" max="75" step="1" value="2"><span class="mono" id="clock-out"></span></div>
+      <div class="row"><span class="lbl" id="l-user">Login</span><span class="seg" id="user" role="group" aria-labelledby="l-user"></span></div>
+      <div aria-live="polite"><span class="out" id="out"></span><p class="why" id="why"></p><p class="log" id="log"></p></div>
+    </div>
+  </div>
+</div>
+
+<details class="note"><summary>Recorded run</summary><pre class="mono" id="obs"></pre></details>
+<p class="note" id="note"></p>
+</main>
+
+<script id="icons" type="application/json" data-need="play,key,lock,certificate,server">{"play":[["M4 4.815c0-1.378 1.52-2.216 2.685-1.48l11.376 7.186a1.75 1.75 0 0 1 0 2.959L6.685 20.665C5.52 21.4 4 20.563 4 19.185zm1.884-.212a.25.25 0 0 0-.384.212v14.37a.251.251 0 0 0 .384.212L17.26 12.21a.25.25 0 0 0 0-.423z","currentColor"]],"key":[["M15.328 1c2.049 0 3.98.799 5.429 2.247a7.72 7.72 0 0 1 2.177 6.444l-.001.001a7.73 7.73 0 0 1-3.8 5.642 7.7 7.7 0 0 1-3.812 1.013 7.7 7.7 0 0 1-2.551-.438l-1.04 1.04c-.226.236-.54.37-.865.37H9.601v1.088c-.008.35-.146.676-.383.927l-.007.007a1.36 1.36 0 0 1-.97.408H7.155v1.22c.01.323-.11.63-.33.867l-.945.944a.75.75 0 0 1-.53.22H1.75a.75.75 0 0 1-.75-.75v-3.616c0-.199.08-.39.22-.53l6.869-6.868a7.72 7.72 0 0 1 .572-6.369 7.72 7.72 0 0 1 5.646-3.799c.34-.047.684-.068 1.021-.068m0 1.5q-.415 0-.817.055h-.004a6.22 6.22 0 0 0-4.543 3.057 6.22 6.22 0 0 0-.33 5.464.83.83 0 0 1-.179.915L2.5 18.945V21.5h2.54l.616-.616v-1.6c0-.564.457-1.035 1.034-1.035H8.1v-1.396c0-.564.457-1.035 1.035-1.035h1.604l1.281-1.282a.834.834 0 0 1 .904-.174 6.17 6.17 0 0 0 5.465-.33 6.22 6.22 0 0 0 3.057-4.54 6.22 6.22 0 0 0-1.75-5.184A6.13 6.13 0 0 0 15.327 2.5m.674 2.5a2.999 2.999 0 1 1-2.772 4.148l-.002-.002a2.99 2.99 0 0 1 .653-3.27A2.98 2.98 0 0 1 16.002 5m0 1.5a1.48 1.48 0 0 0-1.062.438v.001a1.49 1.49 0 0 0-.325 1.633 1.497 1.497 0 0 0 2.446.489 1.498 1.498 0 0 0-1.059-2.56","currentColor"]],"lock":[["M12 1c1.58 0 3.102.597 4.23 1.67A5.63 5.63 0 0 1 18 6.75v3.354c1.154.326 2 1.387 2 2.646v7.5A2.75 2.75 0 0 1 17.25 23H6.75A2.75 2.75 0 0 1 4 20.25v-7.5c0-1.259.846-2.32 2-2.646V6.75c0-1.537.642-3.004 1.77-4.08A6.14 6.14 0 0 1 12 1M6.75 11.5c-.69 0-1.25.56-1.25 1.25v7.5c0 .69.56 1.25 1.25 1.25h10.5c.69 0 1.25-.56 1.25-1.25v-7.5c0-.69-.56-1.25-1.25-1.25zM12 16.25a.75.75 0 0 1 .75.75v2a.75.75 0 0 1-1.5 0v-2a.75.75 0 0 1 .75-.75M12 2.5a4.64 4.64 0 0 0-3.195 1.258A4.13 4.13 0 0 0 7.5 6.75V10h9V6.75a4.13 4.13 0 0 0-1.305-2.992A4.64 4.64 0 0 0 12 2.5","currentColor"]],"certificate":[["M18.25 1A2.75 2.75 0 0 1 21 3.75v14.5A2.75 2.75 0 0 1 18.25 21h-1.485l.22 1.102a.751.751 0 0 1-1.054.827L12 21.079l-3.93 1.85a.75.75 0 0 1-1.055-.826L7.235 21H5.75A2.75 2.75 0 0 1 3 18.25V3.75A2.75 2.75 0 0 1 5.75 1zm-3.749 16.33c-.736.426-1.59.67-2.501.67a5 5 0 0 1-2.501-.67l-.722 3.608 2.904-1.367a.75.75 0 0 1 .638 0l2.904 1.366zM5.75 2.5c-.69 0-1.25.56-1.25 1.25v14.5c0 .69.56 1.25 1.25 1.25h1.785l.653-3.265a5 5 0 1 1 7.623 0l.654 3.265h1.785c.69 0 1.25-.56 1.25-1.25V3.75c0-.69-.56-1.25-1.25-1.25zm6.25 7a3.5 3.5 0 0 0-2.542 5.906q.076.06.136.135A3.5 3.5 0 0 0 12 16.5c.932 0 1.779-.365 2.406-.959a.8.8 0 0 1 .136-.135A3.5 3.5 0 0 0 12 9.5M14 5a.75.75 0 0 1 0 1.5h-4A.75.75 0 0 1 10 5z","currentColor"]],"server":[["M20.25 13A2.75 2.75 0 0 1 23 15.75v4.5A2.75 2.75 0 0 1 20.25 23H3.75A2.75 2.75 0 0 1 1 20.25v-4.5A2.75 2.75 0 0 1 3.75 13zm-16.5 1.5c-.69 0-1.25.56-1.25 1.25v4.5c0 .69.56 1.25 1.25 1.25h16.5c.69 0 1.25-.56 1.25-1.25v-4.5c0-.69-.56-1.25-1.25-1.25zm2.5 2.5a.75.75 0 0 1 0 1.5h-.5a.75.75 0 0 1 0-1.5zm14-16A2.75 2.75 0 0 1 23 3.75v4.5A2.75 2.75 0 0 1 20.25 11H3.75A2.75 2.75 0 0 1 1 8.25v-4.5A2.75 2.75 0 0 1 3.75 1zM3.75 2.5c-.69 0-1.25.56-1.25 1.25v4.5c0 .69.56 1.25 1.25 1.25h16.5c.69 0 1.25-.56 1.25-1.25v-4.5c0-.69-.56-1.25-1.25-1.25zM6.25 5a.75.75 0 0 1 0 1.5h-.5a.75.75 0 0 1 0-1.5z","currentColor"]]}</script>
+<script id="observed" type="application/json">{"text":"observed 2026-12-07T07:58:46Z | Vault v1.18.3 dev server | OpenSSH_9.9p2, LibreSSL 3.3.6\n\n## 1. AppRole login (role_id + secret_id in, token out)\ntoken_policies: ['aap-ssh-policy', 'default'] | lease_duration: 3600 s | client_token: hvs.(redacted)\n\n## 2. POST ssh-client-signer/sign/aap-role with the AAP token: only the public key is sent\n200, signed_key returned. ssh-keygen -L:\nTMP/aap-cert.pub:\n        Type: ssh-ed25519-cert-v01@openssh.com user certificate\n        Public key: ED25519-CERT SHA256:OJrdrmRU8+j67VihwzjI4xRZxUQc/2Ntjun3/HMCkPI\n        Signing CA: RSA SHA256:HJu1Yvdm6T0Vy1Fi3schjiBb0yrBic1BSDXokFiiM4A (using rsa-sha2-256)\n        Key ID: \"vault-approle-389addae6454f3e8faed58a1c338c8e31459c5441cff636d8ee9f7fc730290f2\"\n        Serial: 9525842478965456377\n        Valid: from 2026-12-07T08:58:18 to 2026-12-07T09:28:48\n        Principals: \n                rhel\n        Critical Options: (none)\n        Extensions: (none)\n\n## 3. The same token asks for something its policy does not name\nissue/aap-role -> Code: 403 permission denied\nsign with ttl=4h (role max_ttl=1h) -> Error writing data to ssh-client-signer/sign/aap-role: Error making API request.  URL: PUT http://127.0.0.1:18200/v1/ssh-client-signer/sign/aap-role Code: 400. Errors:  * ttl is larger than maximum allowed 3600 \n\n## 4. sshd on 127.0.0.1:22222 with TrustedUserCAKeys = the Vault CA public key, logging in as LOCALUSER\n  ACCEPTED  certificate for principal LOCALUSER, ttl 5m\n      sshd: Accepted certificate ID \"vault-approle-389addae6454f3e8faed58a1c338c8e31459c5441cff636d8ee9f7fc730290f2\" (serial 16173665334723199330) signed by RSA CA SHA256:HJu1Yvdm6T0Vy1Fi3schjiBb0yrBic1BSDXokFiiM4A via TMP/ca.pub\n      sshd: Accepted certificate ID \"vault-approle-389addae6454f3e8faed58a1c338c8e31459c5441cff636d8ee9f7fc730290f2\" (serial 16173665334723199330) signed by RSA CA SHA256:HJu1Yvdm6T0Vy1Fi3schjiBb0yrBic1BSDXokFiiM4A via TMP/ca.pub\n      sshd: Accepted publickey for LOCALUSER from 127.0.0.1 port 61591 ssh2: ED25519-CERT SHA256:OJrdrmRU8+j67VihwzjI4xRZxUQc/2Ntjun3/HMCkPI ID vault-approle-389addae6454f3e8faed58a1c338c8e31459c5441cff636d8ee9f7fc730290f2 (serial 16173665334723199330) CA RSA SHA256:HJu1Yvdm6T0Vy1Fi3schjiBb0yrBic1BSDXokFiiM4A\n  REFUSED  certificate for principal rhel (the role default), logging in as LOCALUSER\n      sshd: Certificate invalid: name is not a listed principal\n      sshd: Failed publickey for LOCALUSER from 127.0.0.1 port 61599 ssh2: ED25519-CERT SHA256:OJrdrmRU8+j67VihwzjI4xRZxUQc/2Ntjun3/HMCkPI ID vault-approle-389addae6454f3e8faed58a1c338c8e31459c5441cff636d8ee9f7fc730290f2 (serial 9525842478965456377) CA RSA SHA256:HJu1Yvdm6T0Vy1Fi3schjiBb0yrBic1BSDXokFiiM4A\n      sshd: Failed publickey for LOCALUSER from 127.0.0.1 port 61599 ssh2: ED25519 SHA256:OJrdrmRU8+j67VihwzjI4xRZxUQc/2Ntjun3/HMCkPI\n  REFUSED  certificate for LOCALUSER with ttl 3s, used 5s later\n      sshd: Certificate invalid: expired\n      sshd: Failed publickey for LOCALUSER from 127.0.0.1 port 61664 ssh2: ED25519-CERT SHA256:OJrdrmRU8+j67VihwzjI4xRZxUQc/2Ntjun3/HMCkPI ID vault-approle-389addae6454f3e8faed58a1c338c8e31459c5441cff636d8ee9f7fc730290f2 (serial 7772744431866227100) CA RSA SHA256:HJu1Yvdm6T0Vy1Fi3schjiBb0yrBic1BSDXokFiiM4A\n      sshd: Failed publickey for LOCALUSER from 127.0.0.1 port 61664 ssh2: ED25519 SHA256:OJrdrmRU8+j67VihwzjI4xRZxUQc/2Ntjun3/HMCkPI\n  REFUSED  certificate for LOCALUSER signed by a different CA\n      sshd: Failed publickey for LOCALUSER from 127.0.0.1 port 61679 ssh2: ED25519-CERT SHA256:OJrdrmRU8+j67VihwzjI4xRZxUQc/2Ntjun3/HMCkPI ID vault-token-389addae6454f3e8faed58a1c338c8e31459c5441cff636d8ee9f7fc730290f2 (serial 5574322016821012472) CA RSA SHA256:GHQyPnQG7W5GzWnl+p5oFIxE+Y1Hv8y5dwLJHeAM+So\n      sshd: Failed publickey for LOCALUSER from 127.0.0.1 port 61679 ssh2: ED25519 SHA256:OJrdrmRU8+j67VihwzjI4xRZxUQc/2Ntjun3/HMCkPI\n  REFUSED  the same private key with no certificate at all\n      sshd: Failed publickey for LOCALUSER from 127.0.0.1 port 61683 ssh2: ED25519 SHA256:OJrdrmRU8+j67VihwzjI4xRZxUQc/2Ntjun3/HMCkPI\n      sshd: Certificate invalid: name is not a listed principal\n      sshd: Failed publickey for LOCALUSER from 127.0.0.1 port 61683 ssh2: ED25519-CERT SHA256:OJrdrmRU8+j67VihwzjI4xRZxUQc/2Ntjun3/HMCkPI ID vault-approle-389addae6454f3e8faed58a1c338c8e31459c5441cff636d8ee9f7fc730290f2 (serial 9525842478965456377) CA RSA SHA256:HJu1Yvdm6T0Vy1Fi3schjiBb0yrBic1BSDXokFiiM4A\n  (expired case) ssh-keygen -L: Valid: from 2026-12-07T08:58:20 to 2026-12-07T08:58:53"}</script>
+<script id="kit">
+// explorable-code kit: small helpers shared by every page. No dependencies.
+const X = (function () {
+  const ICONS = JSON.parse((document.getElementById("icons") || { textContent: "{}" }).textContent || "{}");
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const $ = (id) => document.getElementById(id);
+  function icon(name) {
+    const paths = ICONS[name] || [];
+    return '<svg viewBox="0 0 24 24" aria-hidden="true">' + paths.map((p) => '<path fill="currentColor" fill-rule="evenodd" d="' + p[0] + '"/>').join("") + "</svg>";
+  }
+  // tile("vault", "Vault", {tag:"button", cls:"on", badge:2, attrs:'id="x"'})
+  function tile(name, label, o = {}) {
+    const tag = o.tag || "span";
+    return "<" + tag + ' class="tile' + (o.cls ? " " + o.cls : "") + '" ' + (o.attrs || "") + ">" +
+      (o.badge ? '<span class="badge">' + o.badge + "</span>" : "") +
+      '<span class="sq">' + icon(name) + "</span><span>" + esc(label) + "</span></" + tag + ">";
+  }
+  const badge = (n) => '<span class="badge">' + n + "</span>";
+  // conn("public key", "r")  r = left to right, l = right to left; extra classes: idle, fail, dot
+  const conn = (label, dir, cls) => '<span class="conn ' + dir + (cls ? " " + cls : "") + '"><i>' + esc(label || "") + "</i><b></b><s></s></span>";
+  // keys({ArrowRight: fn, r: fn}) ; F always toggles full screen
+  function keys(map) {
+    document.addEventListener("keydown", (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest("summary,input,textarea,select")) return;
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (k === "f") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); return; }
+      if (map[k]) { map[k](e); e.preventDefault(); }
+    });
+  }
+  return { $, esc, icon, tile, badge, conn, keys };
+})();
+</script>
+<script id="model">
+// What the target host decides about one login. A model of three sshd checks, in the order used here:
+// is the certificate signed by a CA named in TrustedUserCAKeys, is it inside its validity window, and is the
+// login name one of its principals. Each refusal on its own was observed on a real sshd (observed.txt).
+// Which message wins when two checks fail at once is an assumption of this model.
+const HostModel = (function () {
+  const BACKDATE_S = 30;                       // observed: Vault sets "valid from" 30 seconds before signing
+  function decide({ trustsVaultCA, ttlMin, minutesAfterSigning, loginUser, principals }) {
+    if (!trustsVaultCA) return { ok: false, check: "ca", log: "Failed publickey for " + loginUser };
+    if (minutesAfterSigning >= ttlMin) return { ok: false, check: "time", log: "Certificate invalid: expired" };
+    if (!principals.includes(loginUser)) return { ok: false, check: "principal", log: "Certificate invalid: name is not a listed principal" };
+    return { ok: true, check: null, log: "Accepted publickey for " + loginUser + ": ED25519-CERT ... CA RSA SHA256:HJu1Yvdm..." };
+  }
+  return { decide, BACKDATE_S };
+})();
+if (typeof module !== "undefined") module.exports = HostModel;
+</script>
+<script>
+"use strict";
+const OBS = JSON.parse(X.$("observed").textContent), H = HostModel;
+// One sentence per step, cut down from the talk (06:36 to 12:05).
+const KEY = [
+  "A job is triggered. The key pair is already stored in Ansible.",
+  "Ansible logs in to Vault with AppRole: a role ID and a secret ID.",
+  "Vault returns a token. Its policy allows signing.",
+  "Ansible sends the public key to be signed.",
+  "Vault returns the signed public key.",
+  "The playbook connects with the private key and the signed key.",
+  "The VM trusts Vault as a CA. That is one line in sshd_config."
+];
+const LAST = KEY.length;
+let i = LAST, ttl = 30, user = "rhel", trust = true;
+const hhmm = (min) => { const t = 9 * 60 + min; return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
+
+function draw() {
+  const st = n => n > i ? "later" : n === i ? "now" : "";
+  const idle = n => n > i ? "idle" : "";
+  const cell = (row, col, html, cls) => '<div class="' + cls + '" style="grid-row:' + row + ";grid-column:" + col + '">' + html + "</div>";
+  const msg = (n, row, col, label, dir) => cell(row, col, (dir === "r" ? X.badge(n) : "") + X.conn(label, dir, idle(n)) + (dir === "l" ? X.badge(n) : ""), "m " + st(n));
+  let h = cell(1, "1/3", "Ansible Automation Platform", "head") + cell(1, "3/5", "Vault", "head") + cell(1, 5, "Target VM", "head");
+  h += cell(2, 1, X.tile("play", "Job", { badge: 1 }), "t " + st(1));
+  h += cell("3/5", 3, X.tile("lock", "AppRole"), "t " + (i < 2 ? "later" : ""));
+  h += msg(2, 3, 2, "role_id + secret_id", "r") + msg(3, 4, 2, "token", "l");
+  h += cell("5/7", 1, X.tile("key", "Key pair"), "t");
+  h += cell("5/7", 3, X.tile("certificate", "SSH CA", i >= 5 ? { cls: "on" } : {}), "t " + (i < 4 ? "later" : ""));
+  h += msg(4, 5, 2, "public key", "r") + msg(5, 6, 2, "signed public key", "l");
+  h += msg(6, 7, "2/5", "private key + signed public key", "r");
+  h += cell(7, 5, X.tile("server", "sshd", { badge: 7 }), "t " + (i < 6 ? "later" : ""));
+  X.$("fig").innerHTML = h;
+
+  X.$("key").innerHTML = KEY.map((t, k) => '<li class="' + st(k + 1) + '"><button data-k="' + (k + 1) + '">' + X.badge(k + 1) + "<span>" + X.esc(t) + "</span></button></li>").join("");
+  X.$("prev").disabled = i <= 1; X.$("next").disabled = i === LAST;
+
+  const signed = i >= 5, show = i === LAST, min = +X.$("clock").value;
+  const d = H.decide({ trustsVaultCA: trust, ttlMin: ttl, minutesAfterSigning: min, loginUser: user, principals: ["rhel"] });
+  X.$("cert-lab").textContent = signed ? "ssh-keygen -L -f aap-cert.pub" : "aap.pub";
+  const f = (txt, c) => '<span class="f' + (show && d.check === c ? " bad" : "") + '">' + txt + "</span>";
+  X.$("cert").innerHTML = signed
+    ? "Type: ssh-ed25519-cert-v01@openssh.com user certificate\nSigning CA: " + f("RSA SHA256:HJu1Yvdm6T0V…", "ca") + '\nKey ID: "vault-approle-389addae…"\nValid: ' + f("from 08:59:30 to " + hhmm(ttl) + ":00", "time") + "\nPrincipals: " + f("rhel", "principal") + '\n<span class="dim">Critical Options: (none)\nExtensions: (none)</span>'
+    : 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5… aap-machine-credential\n<span class="dim">no signature, no expiry, no principals</span>';
+  X.$("host").hidden = !show;
+  if (show) {
+    X.$("trust").setAttribute("aria-pressed", trust);
+    X.$("ttl").innerHTML = [5, 30, 60].map(m => '<button class="btn mono" data-m="' + m + '" aria-pressed="' + (m === ttl) + '">' + (m === 60 ? "1h" : m + "m") + "</button>").join("");
+    X.$("user").innerHTML = ["rhel", "root"].map(u => '<button class="btn mono" data-u="' + u + '" aria-pressed="' + (u === user) + '">' + u + "</button>").join("");
+    X.$("clock-out").textContent = hhmm(min) + (min ? ", " + min + " min after signing" : ", at signing");
+    X.$("clock").setAttribute("aria-valuetext", X.$("clock-out").textContent);
+    X.$("out").textContent = d.ok ? "accepted" : "refused"; X.$("out").className = "out" + (d.ok ? "" : " no");
+    X.$("why").textContent = d.ok ? "" : d.check === "ca" ? "sshd has no CA to check the signature against."
+      : d.check === "time" ? "Expired at " + hhmm(ttl) + ". The next job asks Vault for a new signature." : "The certificate only lists rhel.";
+    X.$("log").textContent = "sshd: " + d.log;
+  }
+}
+X.$("key").onclick = e => { const b = e.target.closest("button"); if (b) { i = +b.dataset.k; draw(); } };
+X.$("prev").onclick = () => { if (i > 1) { i--; draw(); } };
+X.$("next").onclick = () => { if (i < LAST) { i++; draw(); } };
+X.$("trust").onclick = () => { trust = !trust; draw(); };
+X.$("ttl").onclick = e => { const b = e.target.closest("button"); if (b) { ttl = +b.dataset.m; draw(); X.$("ttl").querySelector('[aria-pressed="true"]').focus(); } };
+X.$("user").onclick = e => { const b = e.target.closest("button"); if (b) { user = b.dataset.u; draw(); X.$("user").querySelector('[aria-pressed="true"]').focus(); } };
+X.$("clock").oninput = draw;
+X.keys({ ArrowRight: () => X.$("next").click(), ArrowLeft: () => X.$("prev").click(), r: () => { i = 1; draw(); } });
+X.$("obs").textContent = OBS.text || "";
+X.$("note").textContent = "From the talk “Managing Ansible Automation Platform credentials at scale with Vault”, 06:36 to 12:05. The certificate and the sshd log lines were recorded on a Vault dev server and a local sshd. Accepted or refused for each setting is modelled on those four recorded results. Vault can also issue the key pair itself (issue/aap-role); this figure follows sign.";
+draw();
+</script>
+</body>
+</html>

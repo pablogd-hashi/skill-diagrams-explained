@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>event-router: one payment event</title>
+<style id="kit">
+/* explorable-code kit: one figure vocabulary as HTML and CSS.
+   Tiles, badges, column headers, connectors with an open circle and an arrowhead, dashed boundaries, black outcome
+   boxes, a numbered key. Black, white and grey. Red only for a refusal or a failure. */
+:root{
+  --bg:#FFFFFF;--text:#000000;--muted:#656A76;--line:#3B3D45;--stroke:#C2C5CB;--tile:#FFFFFF;--faint:#F1F2F3;
+  --black:#000000;--ontext:#FFFFFF;--deny:#C8281E;
+  --sans:Inter,"Helvetica Neue",Helvetica,Arial,sans-serif;
+  --mono:"JetBrains Mono","SF Mono",Menlo,Consolas,monospace;
+  --t-xs:clamp(11.5px,.25vw + 10.5px,13px);--t-s:clamp(13px,.3vw + 11.5px,14.5px);--t-m:clamp(14.5px,.35vw + 12.5px,16px);
+  --t-l:clamp(16px,.5vw + 13px,19px);--t-xl:clamp(20px,1.1vw + 14px,26px);--t-xxl:clamp(30px,2.6vw + 16px,48px);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#15181E;--text:#EFEFF1;--muted:#A3A7B0;--line:#C2C5CB;--stroke:#4C515C;--tile:#1B1F26;--faint:#1F242C;
+  --black:#EFEFF1;--ontext:#15181E;--deny:#F97066}}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;min-height:100dvh;color:var(--text);font:400 var(--t-m)/1.45 var(--sans)}
+main{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,36px) clamp(14px,2.5vw,30px) 48px}
+h1{font:500 var(--t-xl)/1.2 var(--sans);margin:0 0 clamp(14px,2vw,24px)}
+code,.mono{font-family:var(--mono);font-size:.93em}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* column header: a rule with the label under it */
+.head{border-top:2px solid var(--text);padding-top:6px;font:500 var(--t-m)/1.2 var(--sans)}
+
+/* icon tile with a caption under it */
+.tile{display:inline-flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;position:relative;text-align:center;font:400 var(--t-s)/1.2 var(--sans)}
+.tile .sq{width:48px;height:48px;display:grid;place-items:center;background:var(--tile);border:1.2px solid var(--stroke);border-radius:3px}
+.tile svg{width:24px;height:24px;display:block}
+.tile.on .sq{background:var(--black);border-color:var(--black);color:var(--ontext)}
+.tile.off .sq{border-style:dashed;border-color:var(--deny);color:var(--muted)}
+.tile.off{color:var(--deny)}
+.tile .badge{position:absolute;top:-9px;left:calc(50% + 15px)}
+button.tile:hover .sq{border-color:var(--text)}
+
+/* numbered badge and the key it points into */
+.badge{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--black);color:var(--ontext);font:700 12px/1 var(--sans);flex:none}
+.key{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.key li{display:flex;gap:10px;align-items:baseline;padding:4px 6px;font-size:var(--t-m)}
+.key li .badge{transform:translateY(3px)}
+.key li.later{color:var(--stroke)}
+.key li.later .badge{background:var(--stroke)}
+.key li.now{background:var(--faint)}
+.key li.fail{color:var(--deny)}
+.key li.fail .badge{background:var(--deny)}
+.key button{background:none;border:0;padding:0;text-align:left;display:flex;gap:10px;align-items:baseline;width:100%}
+
+/* connector: open circle at the start, arrowhead at the end, a short label on it */
+.conn{position:relative;display:block;height:22px;min-width:48px;font:var(--t-xs)/1 var(--mono);color:var(--line);text-align:center;white-space:nowrap}
+.conn::before{content:"";position:absolute;left:7px;right:7px;top:16px;border-top:1.5px solid currentColor}
+.conn i{font-style:normal;position:relative;top:-1px;color:var(--text)}
+.conn b{position:absolute;top:12.5px;width:8px;height:8px;border:1.5px solid currentColor;border-radius:50%;background:var(--bg)}
+.conn s{position:absolute;top:11.5px;border:5.5px solid transparent}
+.conn.r b{left:0}.conn.r s{right:-3px;border-left:8px solid currentColor;border-right:0}
+.conn.l b{right:0}.conn.l s{left:-3px;border-right:8px solid currentColor;border-left:0}
+.conn.dot::before{border-top-style:dotted;border-top-width:2px}
+.conn.idle{color:var(--stroke)}.conn.idle i{color:var(--stroke)}
+.conn.fail{color:var(--deny)}.conn.fail i{color:var(--deny)}
+
+/* containers and boundaries: label sits on the top border */
+.box{position:relative;border:1.2px solid var(--stroke);border-radius:3px;padding:18px 14px 12px}
+.box>.lab{position:absolute;top:-.72em;left:12px;background:var(--bg);padding:0 6px;font:500 var(--t-s)/1.4 var(--sans)}
+.box.dash{border:1.2px dashed var(--muted)}
+.box.dash>.lab{color:var(--muted);font-weight:400}
+
+/* outcome: solid black when it happened, outlined when it did not */
+.out{display:inline-block;padding:7px 14px;border-radius:3px;background:var(--black);color:var(--ontext);border:1.5px solid var(--black);font:500 var(--t-m)/1.2 var(--sans)}
+.out.no{background:none;color:var(--deny);border-color:var(--deny)}
+.out.idle{background:none;color:var(--muted);border-color:var(--stroke)}
+
+/* controls */
+.btn{background:var(--tile);border:1.2px solid var(--stroke);border-radius:3px;padding:5px 11px;font:400 var(--t-s)/1.2 var(--sans)}
+.btn:hover{border-color:var(--text)}
+.btn[aria-pressed="true"]{background:var(--black);border-color:var(--black);color:var(--ontext)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.mono{font-family:var(--mono)}
+.seg{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.lbl{color:var(--muted);font-size:var(--t-s)}
+
+/* source listing */
+.src{margin:0;padding:0;list-style:none;font:var(--t-s)/2 var(--mono);white-space:pre}
+.src li{display:flex;gap:10px;padding:0 8px 0 4px;border-left:2px solid transparent;align-items:center}
+.src .n{color:var(--muted);width:2ch;text-align:right;flex:none}
+.src li.skip{color:var(--stroke)}.src li.skip .n{color:var(--stroke)}
+.src li.now{background:var(--faint);border-left-color:var(--text)}
+.src li.fail{color:var(--deny)}
+.src .badges{display:inline-flex;gap:3px;margin-left:auto;padding-left:10px}
+pre.mono{font:var(--t-s)/1.6 var(--mono);margin:0;white-space:pre-wrap;word-break:break-word}
+
+/* the one line under a figure */
+.note{border-top:1px solid var(--stroke);margin-top:clamp(18px,3vw,30px);padding-top:8px;color:var(--muted);font-size:var(--t-s);max-width:none}
+details.note summary{cursor:pointer}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+<style>
+.fig{display:grid;grid-template-columns:76px 88px minmax(290px,auto) 92px 176px;column-gap:6px;align-items:center;overflow-x:auto;padding:14px 2px 6px;min-width:0}
+.fig .ln{grid-column:3;display:flex;gap:10px;align-items:center;font:var(--t-s)/1 var(--mono);white-space:pre;height:clamp(30px,2.6vw,36px);padding:0 8px 0 4px;border-left:2px solid transparent}
+.fig .ln .n{color:var(--muted);width:2ch;text-align:right}
+.fig .ln.skip{color:var(--stroke)}.fig .ln.skip .n{color:var(--stroke)}
+.fig .ln.now{background:var(--faint);border-left-color:var(--text)}
+.fig .ln.fail{color:var(--deny)}
+.fig .ln .bs{margin-left:auto;display:inline-flex;gap:3px;padding-left:12px}
+.fig .frame{grid-column:3;grid-row:1/10;align-self:stretch;border:1.2px solid var(--stroke);border-radius:3px;position:relative;margin:-8px 0;pointer-events:none}
+.fig .frame span{position:absolute;top:-.75em;left:10px;background:var(--bg);padding:0 6px;font:500 var(--t-s)/1.4 var(--sans)}
+.part{display:flex;gap:10px;align-items:flex-start;padding-left:6px}
+.part .has{font:var(--t-xs)/1.5 var(--mono);color:var(--muted);padding-top:4px;white-space:pre}
+.part .has b{color:var(--text);font-weight:400}
+.under{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 40px;margin-top:18px;align-items:start}
+.outs{display:grid;gap:6px;justify-items:start}
+.nav{margin:14px 0 8px}
+@media (max-width:760px){.under{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>event-router: one payment event</h1>
+
+<div class="fig" id="fig" role="group" aria-label="Router.handle and the parts it calls"></div>
+
+<div class="row nav">
+  <button class="btn" id="prev" aria-label="Previous step">←</button>
+  <button class="btn" id="next" aria-label="Next step">→</button>
+  <button class="btn" id="twice" aria-pressed="false">deliver it twice</button>
+  <span class="lbl">Click Database or Queue to switch it off.</span>
+</div>
+
+<div class="under">
+  <ol class="key" id="key" aria-live="polite"></ol>
+  <div class="outs" id="outs" aria-label="What this run left behind"></div>
+</div>
+
+<p class="note" id="note"></p>
+</main>
+
+<script id="icons" type="application/json" data-need="inbox,database,queue">{"inbox":[["M16.798 3a2.75 2.75 0 0 1 2.429 1.46l3.452 6.498c.21.397.321.84.321 1.29v6.002A2.75 2.75 0 0 1 20.25 21H3.75A2.75 2.75 0 0 1 1 18.25v-6.002c0-.45.11-.893.321-1.29L4.773 4.46A2.75 2.75 0 0 1 7.203 3zM2.5 18.25c0 .69.56 1.25 1.25 1.25h16.5c.69 0 1.25-.56 1.25-1.25V13h-5.099l-1.777 2.666A.75.75 0 0 1 14 16h-4a.75.75 0 0 1-.624-.334L7.599 13H2.5zM7.202 4.5a1.25 1.25 0 0 0-1.103.663L2.732 11.5H8a.75.75 0 0 1 .624.334l1.777 2.666H13.6l1.777-2.666A.75.75 0 0 1 16 11.5h5.268L17.9 5.163a1.25 1.25 0 0 0-1.103-.663z","currentColor"]],"database":[["M12 2c2.61 0 5.005.342 6.773.915.879.285 1.645.641 2.207 1.072C21.53 4.41 22 5 22 5.75v12.412c0 .752-.454 1.353-1.007 1.791-.56.444-1.324.81-2.203 1.105-1.766.59-4.163.942-6.79.942s-5.024-.352-6.79-.942c-.879-.294-1.643-.66-2.203-1.105C2.454 19.515 2 18.914 2 18.163V5.75c0-.751.47-1.34 1.02-1.763.562-.43 1.328-.787 2.208-1.072C6.995 2.342 9.389 2 12 2m8.5 11.84c-.486.288-1.07.536-1.716.746-1.764.573-4.159.914-6.784.914s-5.02-.341-6.784-.914c-.646-.21-1.23-.458-1.716-.746v4.322c0 .102.06.315.438.615.372.295.957.594 1.748.859 1.574.526 3.802.864 6.314.864s4.74-.338 6.314-.864c.791-.265 1.376-.564 1.747-.859.378-.3.439-.513.439-.615zm0-6.005c-.49.29-1.078.54-1.727.75-1.768.573-4.162.915-6.773.915s-5.005-.342-6.772-.915c-.65-.21-1.239-.46-1.728-.75v3.915c0 .08.05.281.43.575.372.287.957.577 1.75.834C7.256 13.671 9.486 14 12 14s4.744-.329 6.32-.84c.793-.258 1.378-.548 1.75-.835.38-.294.43-.495.43-.575zM12 3.5c-2.498 0-4.729.33-6.31.842-.794.257-1.382.549-1.756.836-.386.295-.434.495-.434.572s.048.277.434.572c.374.287.962.579 1.756.836C7.271 7.671 9.502 8 12 8s4.729-.33 6.31-.842c.794-.257 1.382-.549 1.756-.836.386-.295.434-.495.434-.572s-.049-.277-.434-.572c-.374-.287-.962-.579-1.756-.836C16.729 3.829 14.498 3.5 12 3.5","currentColor"]],"queue":[["M21.249 17a.751.751 0 0 1 0 1.5h-12.5a.75.75 0 0 1-.75-.75c0-.414.337-.75.75-.75zm0-5a.751.751 0 0 1 0 1.5h-12.5a.75.75 0 0 1-.75-.75c0-.414.337-.75.75-.75zM2.142 4.06a.75.75 0 0 1 1.046-.168l4.5 3.25a.75.75 0 0 1 0 1.216l-4.5 3.25a.75.75 0 0 1-.877-1.216l3.658-2.643L2.31 5.108a.75.75 0 0 1-.17-1.047M21.249 7a.751.751 0 0 1 0 1.5h-9.5a.751.751 0 0 1 0-1.5z","currentColor"]]}</script>
+<script id="traces" type="application/json">{"recorded_at":"2026-12-07T08:54:19+00:00","python":"3.9.4","file":"event_router/router.py","first_line":12,"source":["    def handle(self, delivery):","        event = delivery.event","        if self.store.seen(event[\"id\"]):","            self.broker.ack(delivery)","            return \"duplicate\"","        self.store.save(event)","        self.queue.publish(TOPIC, event)","        self.broker.ack(delivery)","        return \"routed\""],"event":{"id":"evt_8f3a","type":"payment.accepted","amount":4200,"currency":"EUR"},"scenarios":{"normal":{"steps":[{"line":13,"delivery":1,"state":{"rows":[],"db_down":false,"messages":[],"queue_down":false,"deliveries":[{"attempt":1,"acked":false}]}},{"line":14,"delivery":1,"state":{"rows":[],"db_down":false,"messages":[],"queue_down":false,"deliveries":[{"attempt":1,"acked":false}]}},{"line":17,"delivery":1,"state":{"rows":["evt_8f3a"],"db_down":false,"messages":[],"queue_down":false,"deliveries":[{"attempt":1,"acked":false}]}},{"line":18,"delivery":1,"state":{"rows":["evt_8f3a"],"db_down":false,"messages":["evt_8f3a"],"queue_down":false,"deliveries":[{"attempt":1,"acked":false}]}},{"line":19,"delivery":1,"state":{"rows":["evt_8f3a"],"db_down":false,"messages":["evt_8f3a"],"queue_down":false,"deliveries":[{"attempt":1,"acked":true}]}},{"line":20,"delivery":1,"state":{"rows":["evt_8f3a"],"db_down":false,"messages":["evt_8f3a"],"queue_down":false,"deliveries":[{"attempt":1,"acked":true}]}}],"results":["routed"],"final":{"rows":["evt_8f3a"],"db_down":false,"messages":["evt_8f3a"],"queue_down":false,"deliveries":[{"attempt":1,"acked":true}]}},"duplicate":{"steps":[{"line":13,"delivery":1,"state":{"rows":[],"db_down":false,"messages":[],"queue_down":false,"deliveries":[{"attempt":1,"acked":false}]}},{"line":14,"delivery":1,"state":{"rows":[],"db_down":false,"messages":[],"queue_down":false,"deliveries":[{"attempt":1,"acked":false}]}},{"line":17,"delivery":1,"state":{"rows":["evt_8f3a"],"db_down":false,"messages":[],"queue_down":false,"deliveries":[{"attempt":1,"acked":false}]}},{"line":18,"delivery":1,"state":{"rows":["evt_8f3a"],"db_down":false,"messages":["evt_8f3a"],"queue_down":false,"deliveries":[{"attempt":1,"acked":false}]}},{"line":19,"delivery":1,"state":{"rows":["evt_8f3a"],"db_down":false,"messages":["evt_8f3a"],"queue_down":false,"deliveries":[{"attempt":1,"acked":true}]}},{"line":20,"delivery":1,"state":{"rows":["evt_8f3a"],"db_down":false,"messages":["evt_8f3a"],"queue_down":false,"deliveries":[{"attempt":1,"acked":true}]}},{"line":13,"delivery":2,"state":{"rows":["evt_8f3a"],"db_down":false,"messages":["evt_8f3a"],"queue_down":false,"deliveries":[{"attempt":1,"acked":true},{"attempt":1,"acked":false}]}},{"line":14,"delivery":2,"state":{"rows":["evt_8f3a"],"db_down":false,"messages":["evt_8f3a"],"queue_down":false,"deliveries":[{"attempt":1,"acked":true},{"attempt":1,"acked":false}]}},{"line":15,"delivery":2,"state":{"rows":["evt_8f3a"],"db_down":false,"messages":["evt_8f3a"],"queue_down":false,"deliveries":[{"attempt":1,"acked":true},{"attempt":1,"acked":true}]}},{"line":16,"delivery":2,"state":{"rows":["evt_8f3a"],"db_down":false,"messages":["evt_8f3a"],"queue_down":false,"deliveries":[{"attempt":1,"acked":true},{"attempt":1,"acked":true}]}}],"results":["routed","duplicate"],"final":{"rows":["evt_8f3a"],"db_down":false,"messages":["evt_8f3a"],"queue_down":false,"deliveries":[{"attempt":1,"acked":true},{"attempt":1,"acked":true}]}},"database_down":{"steps":[{"line":13,"delivery":1,"state":{"rows":[],"db_down":true,"messages":[],"queue_down":false,"deliveries":[{"attempt":1,"acked":false}]}},{"line":14,"delivery":1,"state":{"rows":[],"db_down":true,"messages":[],"queue_down":false,"deliveries":[{"attempt":1,"acked":false}]},"raised":"database unavailable"},{"line":13,"delivery":2,"state":{"rows":[],"db_down":false,"messages":[],"queue_down":false,"deliveries":[{"attempt":1,"acked":false},{"attempt":2,"acked":false}]}},{"line":14,"delivery":2,"state":{"rows":[],"db_down":false,"messages":[],"queue_down":false,"deliveries":[{"attempt":1,"acked":false},{"attempt":2,"acked":false}]}},{"line":17,"delivery":2,"state":{"rows":["evt_8f3a"],"db_down":false,"messages":[],"queue_down":false,"deliveries":[{"attempt":1,"acked":false},{"attempt":2,"acked":false}]}},{"line":18,"delivery":2,"state":{"rows":["evt_8f3a"],"db_down":false,"messages":["evt_8f3a"],"queue_down":false,"deliveries":[{"attempt":1,"acked":false},{"attempt":2,"acked":false}]}},{"line":19,"delivery":2,"state":{"rows":["evt_8f3a"],"db_down":false,"messages":["evt_8f3a"],"queue_down":false,"deliveries":[{"attempt":1,"acked":false},{"attempt":2,"acked":true}]}},{"line":20,"delivery":2,"state":{"rows":["evt_8f3a"],"db_down":false,"messages":["evt_8f3a"],"queue_down":false,"deliveries":[{"attempt":1,"acked":false},{"attempt":2,"acked":true}]}}],"results":["failed: database unavailable","routed"],"final":{"rows":["evt_8f3a"],"db_down":false,"messages":["evt_8f3a"],"queue_down":false,"deliveries":[{"attempt":1,"acked":false},{"attempt":2,"acked":true}]}},"queue_down":{"steps":[{"line":13,"delivery":1,"state":{"rows":[],"db_down":false,"messages":[],"queue_down":true,"deliveries":[{"attempt":1,"acked":false}]}},{"line":14,"delivery":1,"state":{"rows":[],"db_down":false,"messages":[],"queue_down":true,"deliveries":[{"attempt":1,"acked":false}]}},{"line":17,"delivery":1,"state":{"rows":["evt_8f3a"],"db_down":false,"messages":[],"queue_down":true,"deliveries":[{"attempt":1,"acked":false}]}},{"line":18,"delivery":1,"state":{"rows":["evt_8f3a"],"db_down":false,"messages":[],"queue_down":true,"deliveries":[{"attempt":1,"acked":false}]},"raised":"queue unavailable"},{"line":13,"delivery":2,"state":{"rows":["evt_8f3a"],"db_down":false,"messages":[],"queue_down":false,"deliveries":[{"attempt":1,"acked":false},{"attempt":2,"acked":false}]}},{"line":14,"delivery":2,"state":{"rows":["evt_8f3a"],"db_down":false,"messages":[],"queue_down":false,"deliveries":[{"attempt":1,"acked":false},{"attempt":2,"acked":false}]}},{"line":15,"delivery":2,"state":{"rows":["evt_8f3a"],"db_down":false,"messages":[],"queue_down":false,"deliveries":[{"attempt":1,"acked":false},{"attempt":2,"acked":true}]}},{"line":16,"delivery":2,"state":{"rows":["evt_8f3a"],"db_down":false,"messages":[],"queue_down":false,"deliveries":[{"attempt":1,"acked":false},{"attempt":2,"acked":true}]}}],"results":["failed: queue unavailable","duplicate"],"final":{"rows":["evt_8f3a"],"db_down":false,"messages":[],"queue_down":false,"deliveries":[{"attempt":1,"acked":false},{"attempt":2,"acked":true}]}}}}</script>
+<script id="kit">
+// explorable-code kit: small helpers shared by every page. No dependencies.
+const X = (function () {
+  const ICONS = JSON.parse((document.getElementById("icons") || { textContent: "{}" }).textContent || "{}");
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const $ = (id) => document.getElementById(id);
+  function icon(name) {
+    const paths = ICONS[name] || [];
+    return '<svg viewBox="0 0 24 24" aria-hidden="true">' + paths.map((p) => '<path fill="currentColor" fill-rule="evenodd" d="' + p[0] + '"/>').join("") + "</svg>";
+  }
+  // tile("vault", "Vault", {tag:"button", cls:"on", badge:2, attrs:'id="x"'})
+  function tile(name, label, o = {}) {
+    const tag = o.tag || "span";
+    return "<" + tag + ' class="tile' + (o.cls ? " " + o.cls : "") + '" ' + (o.attrs || "") + ">" +
+      (o.badge ? '<span class="badge">' + o.badge + "</span>" : "") +
+      '<span class="sq">' + icon(name) + "</span><span>" + esc(label) + "</span></" + tag + ">";
+  }
+  const badge = (n) => '<span class="badge">' + n + "</span>";
+  // conn("public key", "r")  r = left to right, l = right to left; extra classes: idle, fail, dot
+  const conn = (label, dir, cls) => '<span class="conn ' + dir + (cls ? " " + cls : "") + '"><i>' + esc(label || "") + "</i><b></b><s></s></span>";
+  // keys({ArrowRight: fn, r: fn}) ; F always toggles full screen
+  function keys(map) {
+    document.addEventListener("keydown", (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest("summary,input,textarea,select")) return;
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (k === "f") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); return; }
+      if (map[k]) { map[k](e); e.preventDefault(); }
+    });
+  }
+  return { $, esc, icon, tile, badge, conn, keys };
+})();
+</script>
+<script>
+"use strict";
+const T = JSON.parse(X.$("traces").textContent), ID = T.event.id, F = T.first_line;
+let name = "normal", steps = [], i = 0;
+
+function text(k) {
+  const s = steps[k], L = s.line - F, nxt = steps[k + 1];
+  if (s.raised) return L === 2 ? "The database is off. handle() stops here." : "The queue is off. handle() stops here, after the save.";
+  switch (L) {
+    case 1: return s.delivery > 1 ? "The broker delivers " + ID + " again." : "The broker delivers " + ID + ".";
+    case 2: return nxt && nxt.delivery === s.delivery && nxt.line === F + 3 ? "The database already has this id." : "The database has not seen this id.";
+    case 3: return "Ack, so the broker stops sending it.";
+    case 4: return "Returns \"duplicate\". Nothing is stored or published.";
+    case 5: return "The event is stored.";
+    case 6: return "Published to payments.accepted.";
+    case 7: return "Ack.";
+    case 8: return "Returns \"routed\".";
+  }
+}
+
+function load(n) { name = n; steps = T.scenarios[n].steps; i = steps.length - 1; draw(); }
+
+function draw() {
+  const s = steps[i], st = s.state, d = s.delivery, L = s.line - F;
+  const mine = steps.map((x, k) => ({ ...x, k })).filter(x => x.delivery === d);
+  const ran = new Map(); mine.filter(x => x.k <= i).forEach(x => ran.set(x.line, x));
+  const will = new Set(mine.map(x => x.line));
+  const cls = (ln) => { const r = ran.get(ln); return r ? (r.raised ? "fail" : "") : "idle"; };
+  let h = '<div class="frame"><span>' + T.file + "</span></div>";
+  T.source.forEach((src, k) => {
+    const ln = F + k, r = ran.get(ln), c = [];
+    if (k && !will.has(ln)) c.push("skip"); if (ln === s.line) c.push("now"); if (r && r.raised) c.push("fail");
+    h += '<div class="ln ' + c.join(" ") + '" style="grid-row:' + (k + 1) + '"' + (ln === s.line ? ' aria-current="step"' : "") + '><span class="n">' + ln + "</span><span>" + X.esc(src.replace(/^    /, "")) + "</span>" +
+      (r ? '<span class="bs">' + X.badge(r.k + 1) + "</span>" : "") + "</div>";
+  });
+  const at = (row, col, html) => '<div style="grid-row:' + row + ";grid-column:" + col + '">' + html + "</div>";
+  // broker, left
+  h += '<div style="grid-row:1/5;grid-column:1">' + X.tile("inbox", "Broker") + "</div>";
+  h += at(2, 2, X.conn("deliver", "r", cls(F + 1)));
+  h += at(4, 2, X.conn("ack", "l", cls(F + 3)));
+  h += at(8, 2, X.conn("ack", "l", cls(F + 7)));
+  h += '<div style="grid-row:6/9;grid-column:1" class="part"><span class="has">' + st.deliveries.map(x => "<b>" + x.attempt + "</b> " + (x.acked ? "acked" : "not acked")).join("\n") + "</span></div>";
+  // database and queue, right
+  h += at(3, 4, X.conn("seen?", "r", cls(F + 2)));
+  h += at(6, 4, X.conn("save", "r", cls(F + 5)));
+  h += at(7, 4, X.conn("publish", "r", cls(F + 6)));
+  h += '<div style="grid-row:3/7;grid-column:5" class="part">' + X.tile("database", st.db_down ? "Database off" : "Database", { tag: "button", cls: st.db_down ? "off" : "", attrs: 'id="db" aria-pressed="' + (name === "database_down") + '"' }) +
+       '<span class="has">' + (st.rows.length ? st.rows.map(r => "<b>" + r + "</b>").join("\n") : "no rows") + "</span></div>";
+  h += '<div style="grid-row:7/10;grid-column:5" class="part">' + X.tile("queue", st.queue_down ? "Queue off" : "Queue", { tag: "button", cls: st.queue_down ? "off" : "", attrs: 'id="q" aria-pressed="' + (name === "queue_down") + '"' }) +
+       '<span class="has">' + (st.messages.length ? st.messages.map(r => "<b>" + r + "</b>").join("\n") : "no messages") + "</span></div>";
+  X.$("fig").innerHTML = h;
+  X.$("db").onclick = () => load(name === "database_down" ? "normal" : "database_down");
+  X.$("q").onclick = () => load(name === "queue_down" ? "normal" : "queue_down");
+
+  X.$("key").innerHTML = steps.map((x, k) =>
+    '<li class="' + (k > i ? "later" : k === i ? "now" : "") + (x.raised && k <= i ? " fail" : "") + '"><button data-k="' + k + '">' + X.badge(k + 1) + "<span>" + X.esc(text(k)) + "</span></button></li>").join("");
+  const f = T.scenarios[name].final, last = f.deliveries[f.deliveries.length - 1].acked;
+  X.$("outs").innerHTML = [["stored", f.rows.length], ["published", f.messages.length], ["acked", last]].map(([w, y]) => '<span class="out' + (y ? "" : " no") + '">' + (y ? w : "not " + w) + "</span>").join("");
+  X.$("twice").setAttribute("aria-pressed", name === "duplicate");
+  X.$("prev").disabled = i === 0; X.$("next").disabled = i === steps.length - 1;
+}
+
+X.$("key").onclick = e => { const b = e.target.closest("button"); if (b) { i = +b.dataset.k; draw(); } };
+X.$("prev").onclick = () => { if (i > 0) { i--; draw(); } };
+X.$("next").onclick = () => { if (i < steps.length - 1) { i++; draw(); } };
+X.$("twice").onclick = () => load(name === "duplicate" ? "normal" : "duplicate");
+X.keys({ ArrowRight: () => X.$("next").click(), ArrowLeft: () => X.$("prev").click(), r: () => { i = 0; draw(); } });
+X.$("note").textContent = "Recorded from a real run of " + T.file + " (Python " + T.python + ", " + T.recorded_at.slice(0, 10) + "). Fictional service, in-memory parts. A part that is off comes back for the second delivery. No unique key on id, no outbox, not exactly-once.";
+load("normal");
+</script>
+</body>
+</html>

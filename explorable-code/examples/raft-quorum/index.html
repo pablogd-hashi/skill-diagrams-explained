@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Raft quorum: how many voters can stop</title>
+<style id="kit">
+/* explorable-code kit: one figure vocabulary as HTML and CSS.
+   Tiles, badges, column headers, connectors with an open circle and an arrowhead, dashed boundaries, black outcome
+   boxes, a numbered key. Black, white and grey. Red only for a refusal or a failure. */
+:root{
+  --bg:#FFFFFF;--text:#000000;--muted:#656A76;--line:#3B3D45;--stroke:#C2C5CB;--tile:#FFFFFF;--faint:#F1F2F3;
+  --black:#000000;--ontext:#FFFFFF;--deny:#C8281E;
+  --sans:Inter,"Helvetica Neue",Helvetica,Arial,sans-serif;
+  --mono:"JetBrains Mono","SF Mono",Menlo,Consolas,monospace;
+  --t-xs:clamp(11.5px,.25vw + 10.5px,13px);--t-s:clamp(13px,.3vw + 11.5px,14.5px);--t-m:clamp(14.5px,.35vw + 12.5px,16px);
+  --t-l:clamp(16px,.5vw + 13px,19px);--t-xl:clamp(20px,1.1vw + 14px,26px);--t-xxl:clamp(30px,2.6vw + 16px,48px);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#15181E;--text:#EFEFF1;--muted:#A3A7B0;--line:#C2C5CB;--stroke:#4C515C;--tile:#1B1F26;--faint:#1F242C;
+  --black:#EFEFF1;--ontext:#15181E;--deny:#F97066}}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;min-height:100dvh;color:var(--text);font:400 var(--t-m)/1.45 var(--sans)}
+main{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,36px) clamp(14px,2.5vw,30px) 48px}
+h1{font:500 var(--t-xl)/1.2 var(--sans);margin:0 0 clamp(14px,2vw,24px)}
+code,.mono{font-family:var(--mono);font-size:.93em}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* column header: a rule with the label under it */
+.head{border-top:2px solid var(--text);padding-top:6px;font:500 var(--t-m)/1.2 var(--sans)}
+
+/* icon tile with a caption under it */
+.tile{display:inline-flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;position:relative;text-align:center;font:400 var(--t-s)/1.2 var(--sans)}
+.tile .sq{width:48px;height:48px;display:grid;place-items:center;background:var(--tile);border:1.2px solid var(--stroke);border-radius:3px}
+.tile svg{width:24px;height:24px;display:block}
+.tile.on .sq{background:var(--black);border-color:var(--black);color:var(--ontext)}
+.tile.off .sq{border-style:dashed;border-color:var(--deny);color:var(--muted)}
+.tile.off{color:var(--deny)}
+.tile .badge{position:absolute;top:-9px;left:calc(50% + 15px)}
+button.tile:hover .sq{border-color:var(--text)}
+
+/* numbered badge and the key it points into */
+.badge{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--black);color:var(--ontext);font:700 12px/1 var(--sans);flex:none}
+.key{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.key li{display:flex;gap:10px;align-items:baseline;padding:4px 6px;font-size:var(--t-m)}
+.key li .badge{transform:translateY(3px)}
+.key li.later{color:var(--stroke)}
+.key li.later .badge{background:var(--stroke)}
+.key li.now{background:var(--faint)}
+.key li.fail{color:var(--deny)}
+.key li.fail .badge{background:var(--deny)}
+.key button{background:none;border:0;padding:0;text-align:left;display:flex;gap:10px;align-items:baseline;width:100%}
+
+/* connector: open circle at the start, arrowhead at the end, a short label on it */
+.conn{position:relative;display:block;height:22px;min-width:48px;font:var(--t-xs)/1 var(--mono);color:var(--line);text-align:center;white-space:nowrap}
+.conn::before{content:"";position:absolute;left:7px;right:7px;top:16px;border-top:1.5px solid currentColor}
+.conn i{font-style:normal;position:relative;top:-1px;color:var(--text)}
+.conn b{position:absolute;top:12.5px;width:8px;height:8px;border:1.5px solid currentColor;border-radius:50%;background:var(--bg)}
+.conn s{position:absolute;top:11.5px;border:5.5px solid transparent}
+.conn.r b{left:0}.conn.r s{right:-3px;border-left:8px solid currentColor;border-right:0}
+.conn.l b{right:0}.conn.l s{left:-3px;border-right:8px solid currentColor;border-left:0}
+.conn.dot::before{border-top-style:dotted;border-top-width:2px}
+.conn.idle{color:var(--stroke)}.conn.idle i{color:var(--stroke)}
+.conn.fail{color:var(--deny)}.conn.fail i{color:var(--deny)}
+
+/* containers and boundaries: label sits on the top border */
+.box{position:relative;border:1.2px solid var(--stroke);border-radius:3px;padding:18px 14px 12px}
+.box>.lab{position:absolute;top:-.72em;left:12px;background:var(--bg);padding:0 6px;font:500 var(--t-s)/1.4 var(--sans)}
+.box.dash{border:1.2px dashed var(--muted)}
+.box.dash>.lab{color:var(--muted);font-weight:400}
+
+/* outcome: solid black when it happened, outlined when it did not */
+.out{display:inline-block;padding:7px 14px;border-radius:3px;background:var(--black);color:var(--ontext);border:1.5px solid var(--black);font:500 var(--t-m)/1.2 var(--sans)}
+.out.no{background:none;color:var(--deny);border-color:var(--deny)}
+.out.idle{background:none;color:var(--muted);border-color:var(--stroke)}
+
+/* controls */
+.btn{background:var(--tile);border:1.2px solid var(--stroke);border-radius:3px;padding:5px 11px;font:400 var(--t-s)/1.2 var(--sans)}
+.btn:hover{border-color:var(--text)}
+.btn[aria-pressed="true"]{background:var(--black);border-color:var(--black);color:var(--ontext)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.mono{font-family:var(--mono)}
+.seg{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.lbl{color:var(--muted);font-size:var(--t-s)}
+
+/* source listing */
+.src{margin:0;padding:0;list-style:none;font:var(--t-s)/2 var(--mono);white-space:pre}
+.src li{display:flex;gap:10px;padding:0 8px 0 4px;border-left:2px solid transparent;align-items:center}
+.src .n{color:var(--muted);width:2ch;text-align:right;flex:none}
+.src li.skip{color:var(--stroke)}.src li.skip .n{color:var(--stroke)}
+.src li.now{background:var(--faint);border-left-color:var(--text)}
+.src li.fail{color:var(--deny)}
+.src .badges{display:inline-flex;gap:3px;margin-left:auto;padding-left:10px}
+pre.mono{font:var(--t-s)/1.6 var(--mono);margin:0;white-space:pre-wrap;word-break:break-word}
+
+/* the one line under a figure */
+.note{border-top:1px solid var(--stroke);margin-top:clamp(18px,3vw,30px);padding-top:8px;color:var(--muted);font-size:var(--t-s);max-width:none}
+details.note summary{cursor:pointer}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+<style>
+.fig{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:16px 48px;align-items:start}
+svg#c{width:100%;height:auto;display:block;overflow:visible}
+svg text{font-family:var(--sans);fill:var(--text)}
+.v{cursor:pointer}.v:focus{outline:none}.v:focus-visible rect.sq{stroke:var(--text);stroke-width:2.5}
+.count{font:500 var(--t-xxl)/1 var(--sans);margin:0}
+.count small{font:400 var(--t-m) var(--sans);color:var(--muted);margin-left:10px}
+.bar{display:flex;gap:5px;align-items:center;margin:14px 0}
+.bar i{width:28px;height:28px;border:1.2px solid var(--stroke);border-radius:3px}
+.bar i.on{background:var(--black);border-color:var(--black)}
+.bar u{width:0;height:44px;border-left:1.5px dashed var(--muted);margin:0 4px}
+.ans{min-height:10.5em}
+.why{color:var(--muted);font-size:var(--t-m);margin:10px 0 0;max-width:26em}
+table{border-collapse:collapse;font:var(--t-s) var(--mono);margin-top:4px}
+td,th{padding:3px 10px;text-align:center;font-weight:400}
+th[scope=row]{text-align:left;color:var(--muted);font-family:var(--sans);padding-left:0}
+td button{font:inherit}
+.ctl{display:grid;gap:10px;margin-top:18px}
+input[type=range]{accent-color:var(--text);width:140px}
+@media (max-width:820px){.fig{grid-template-columns:1fr}svg#c{max-width:380px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Raft quorum: how many voters can stop</h1>
+
+<div class="fig">
+  <svg id="c" viewBox="-40 -40 480 480" aria-label="Voters. Activate one to stop or start it."></svg>
+  <div>
+    <div class="ans" aria-live="polite">
+      <div id="ask" hidden><p class="count" style="font-size:var(--t-xl)">Does a write still commit?</p><p style="margin-top:14px"><button class="btn" id="reveal">show</button></p></div>
+      <div id="ans">
+        <p class="count" id="count"></p>
+        <div class="bar" id="bar" aria-hidden="true"></div>
+        <span class="out" id="out"></span>
+        <p class="why" id="why"></p>
+      </div>
+    </div>
+    <div class="ctl">
+      <table aria-label="Majority by cluster size"><tbody>
+        <tr><th scope="row">voters</th><td colspan="5"><span class="seg" id="sizes"></span></td></tr>
+        <tr id="maj"><th scope="row">majority</th></tr>
+        <tr id="sur"><th scope="row">can stop</th></tr>
+      </tbody></table>
+      <div class="row"><label class="lbl" for="cut">Network cut</label><input id="cut" type="range" min="0" max="2" step="1" value="0"><span class="mono" id="cut-out"></span></div>
+      <div class="row"><button class="btn" id="reset">start all</button><button class="btn" id="hide" aria-pressed="false">ask first</button></div>
+    </div>
+  </div>
+</div>
+
+<details class="note"><summary>The same steps on a real cluster</summary><pre class="mono" id="obs"></pre></details>
+<p class="note" id="note"></p>
+</main>
+
+<script id="icons" type="application/json" data-need="server">{"server":[["M20.25 13A2.75 2.75 0 0 1 23 15.75v4.5A2.75 2.75 0 0 1 20.25 23H3.75A2.75 2.75 0 0 1 1 20.25v-4.5A2.75 2.75 0 0 1 3.75 13zm-16.5 1.5c-.69 0-1.25.56-1.25 1.25v4.5c0 .69.56 1.25 1.25 1.25h16.5c.69 0 1.25-.56 1.25-1.25v-4.5c0-.69-.56-1.25-1.25-1.25zm2.5 2.5a.75.75 0 0 1 0 1.5h-.5a.75.75 0 0 1 0-1.5zm14-16A2.75 2.75 0 0 1 23 3.75v4.5A2.75 2.75 0 0 1 20.25 11H3.75A2.75 2.75 0 0 1 1 8.25v-4.5A2.75 2.75 0 0 1 3.75 1zM3.75 2.5c-.69 0-1.25.56-1.25 1.25v4.5c0 .69.56 1.25 1.25 1.25h16.5c.69 0 1.25-.56 1.25-1.25v-4.5c0-.69-.56-1.25-1.25-1.25zM6.25 5a.75.75 0 0 1 0 1.5h-.5a.75.75 0 0 1 0-1.5z","currentColor"]]}</script>
+<script id="observed" type="application/json">{"text":"observed 2026-12-07T08:08:19Z | Vault v1.18.3 | integrated storage (Raft), 5 voters on localhost\npeers: n1 voter (leader), n2 voter, n3 voter, n4 voter, n5 voter\n\n## stop voters one at a time (quorum for 5 voters is 3)\n  write ACCEPTED (via n1)   5 of 5 running\n  write ACCEPTED (via n1)   4 of 5 running\n  write ACCEPTED (via n2)   3 of 5 running, the first leader (n1) is among the stopped\n  write FAILED               2 of 5 running   | Code: 500. Errors: * local node not active but active cluster node not found \n\n## start one voter again\n  write ACCEPTED (via n2)   3 of 5 running again"}</script>
+<script id="kit">
+// explorable-code kit: small helpers shared by every page. No dependencies.
+const X = (function () {
+  const ICONS = JSON.parse((document.getElementById("icons") || { textContent: "{}" }).textContent || "{}");
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const $ = (id) => document.getElementById(id);
+  function icon(name) {
+    const paths = ICONS[name] || [];
+    return '<svg viewBox="0 0 24 24" aria-hidden="true">' + paths.map((p) => '<path fill="currentColor" fill-rule="evenodd" d="' + p[0] + '"/>').join("") + "</svg>";
+  }
+  // tile("vault", "Vault", {tag:"button", cls:"on", badge:2, attrs:'id="x"'})
+  function tile(name, label, o = {}) {
+    const tag = o.tag || "span";
+    return "<" + tag + ' class="tile' + (o.cls ? " " + o.cls : "") + '" ' + (o.attrs || "") + ">" +
+      (o.badge ? '<span class="badge">' + o.badge + "</span>" : "") +
+      '<span class="sq">' + icon(name) + "</span><span>" + esc(label) + "</span></" + tag + ">";
+  }
+  const badge = (n) => '<span class="badge">' + n + "</span>";
+  // conn("public key", "r")  r = left to right, l = right to left; extra classes: idle, fail, dot
+  const conn = (label, dir, cls) => '<span class="conn ' + dir + (cls ? " " + cls : "") + '"><i>' + esc(label || "") + "</i><b></b><s></s></span>";
+  // keys({ArrowRight: fn, r: fn}) ; F always toggles full screen
+  function keys(map) {
+    document.addEventListener("keydown", (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest("summary,input,textarea,select")) return;
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (k === "f") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); return; }
+      if (map[k]) { map[k](e); e.preventDefault(); }
+    });
+  }
+  return { $, esc, icon, tile, badge, conn, keys };
+})();
+</script>
+<script id="model">
+// The majority rule, as a model. It is not Raft: no logs, no timeouts, no messages.
+// It answers one question: given which voters can reach each other, can anyone commit a write?
+// Assumptions: every configured voter counts towards quorum whether it is running or not; a group that
+// holds a majority elects a leader (the lowest-numbered voter here; real Raft picks by log and timing);
+// a leader that loses its majority can no longer commit.
+const Quorum = (function () {
+  const quorum = (n) => Math.floor(n / 2) + 1;
+  const tolerates = (n) => n - quorum(n);
+
+  function create(n) {
+    return { n, up: Array(n).fill(true), far: Array(n).fill(false), leader: 0, term: 1 };
+  }
+  // voters that are running and on the same side of the cut as voter i
+  function group(s, i) {
+    if (!s.up[i]) return [];
+    return s.up.map((u, k) => (u && s.far[k] === s.far[i] ? k : -1)).filter((k) => k >= 0);
+  }
+  function settle(s) {
+    const q = quorum(s.n);
+    if (s.leader !== null && s.up[s.leader] && group(s, s.leader).length >= q) return s;
+    for (let i = 0; i < s.n; i++) {
+      if (s.up[i] && group(s, i).length >= q) { s.leader = Math.min(...group(s, i)); s.term++; return s; }
+    }
+    s.leader = null;
+    return s;
+  }
+  function status(s) {
+    const q = quorum(s.n), g = s.leader === null ? [] : group(s, s.leader);
+    const best = Math.max(0, ...s.up.map((u, i) => group(s, i).length));
+    return { quorum: q, leader: s.leader, term: s.term, acks: s.leader === null ? best : g.length, canWrite: s.leader !== null, members: g };
+  }
+  const toggle = (s, i) => { s.up[i] = !s.up[i]; return settle(s); };
+  const cut = (s, k) => { s.far = s.far.map((_, i) => i < k); return settle(s); };   // voters 0..k-1 go to the far side
+  return { quorum, tolerates, create, group, settle, status, toggle, cut };
+})();
+if (typeof module !== "undefined") module.exports = Quorum;
+</script>
+<script>
+"use strict";
+const Q = Quorum, OBS = JSON.parse(X.$("observed").textContent);
+const SERVER = JSON.parse(X.$("icons").textContent).server || [];
+let s = Q.create(5), k = 0, hidden = false, revealed = false, was = 0;
+const farDir = () => { const m = -Math.PI / 2 + (k - 1) / 2 * 2 * Math.PI / s.n; return [Math.cos(m), Math.sin(m)]; };
+function pos(i) {
+  const a = -Math.PI / 2 + i * 2 * Math.PI / s.n; let x = 200 + 150 * Math.cos(a), y = 200 + 150 * Math.sin(a);
+  if (k && s.far[i]) { const f = farDir(); x += 44 * f[0]; y += 44 * f[1]; }
+  return [x, y];
+}
+function draw() {
+  const st = Q.status(s), n = s.n; let h = "";
+  if (st.leader !== null) for (const m of st.members) if (m !== st.leader) {
+    const a = pos(st.leader), b = pos(m), dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
+    const d1 = 36 + (uy > 0.3 ? 30 * uy : 0), d2 = 34 + (uy < -0.3 ? -30 * uy : 0); // clear the caption under a tile
+    const x1 = a[0] + ux * d1, y1 = a[1] + uy * d1, x2 = b[0] - ux * d2, y2 = b[1] - uy * d2, ang = Math.atan2(uy, ux) * 180 / Math.PI;
+    h += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + (x2 - ux * 7) + '" y2="' + (y2 - uy * 7) + '" stroke="var(--line)" stroke-width="1.5"/>' +
+         '<circle cx="' + x1 + '" cy="' + y1 + '" r="3.5" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5"/>' +
+         '<path d="M0 0l-8 -4.5v9z" fill="var(--line)" transform="translate(' + x2 + " " + y2 + ") rotate(" + ang + ')"/>';
+  }
+  if (k) {
+    const f = farDir(), proj = i => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return 150 * (Math.cos(a) * f[0] + Math.sin(a) * f[1]); };
+    let far = Infinity, near = -Infinity; for (let i = 0; i < n; i++) { if (s.far[i]) far = Math.min(far, proj(i) + 44); else near = Math.max(near, proj(i)); }
+    const p = (far + near) / 2, cx = 200 + p * f[0], cy = 200 + p * f[1], t = [-f[1], f[0]];
+    h += '<line x1="' + (cx - 250 * t[0]) + '" y1="' + (cy - 250 * t[1]) + '" x2="' + (cx + 250 * t[0]) + '" y2="' + (cy + 250 * t[1]) + '" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="8 6"/>';
+  }
+  for (let i = 0; i < n; i++) {
+    const [x, y] = pos(i), up = s.up[i], lead = st.leader === i;
+    const cap = "n" + (i + 1) + (lead ? " leader" : !up ? " stopped" : "");
+    h += '<g class="v" data-i="' + i + '" tabindex="0" role="button" aria-label="Voter ' + cap + '. Activate to ' + (up ? "stop" : "start") + ' it.">' +
+      '<rect class="sq" x="' + (x - 24) + '" y="' + (y - 24) + '" width="48" height="48" rx="3" fill="' + (lead ? "var(--black)" : "var(--tile)") + '" stroke="' + (lead ? "var(--black)" : up ? "var(--stroke)" : "var(--deny)") + '" stroke-width="1.2"' + (up ? "" : ' stroke-dasharray="5 4"') + "/>" +
+      '<g transform="translate(' + (x - 12) + " " + (y - 12) + ')" fill="' + (lead ? "var(--ontext)" : up ? "var(--text)" : "var(--stroke)") + '">' + SERVER.map(p => '<path fill-rule="evenodd" d="' + p[0] + '"/>').join("") + "</g>" +
+      '<text x="' + x + '" y="' + (y + 42) + '" text-anchor="middle" font-size="14"' + (up ? "" : ' style="fill:var(--deny)"') + ">" + cap + "</text></g>";
+  }
+  X.$("c").innerHTML = h;
+
+  X.$("count").innerHTML = st.acks + " of " + n + "<small>" + (st.canWrite ? "reachable by the leader" : "in the largest group") + "</small>";
+  let b = ""; for (let i = 0; i < n; i++) { b += '<i class="' + (i < st.acks ? "on" : "") + '"></i>'; if (i === st.quorum - 1) b += "<u></u>"; }
+  X.$("bar").innerHTML = b;
+  X.$("out").textContent = st.canWrite ? "write committed" : "write refused"; X.$("out").className = "out" + (st.canWrite ? "" : " no");
+  const stopped = s.up.filter(u => !u).length;
+  X.$("why").textContent = st.canWrite
+    ? (k && s.up[was] && s.far[was] && st.leader !== was ? "n" + (was + 1) + " is cut off with too few voters to commit. n" + (st.leader + 1) + " leads term " + st.term + "."
+      : "Majority of " + n + " is " + st.quorum + ". n" + (st.leader + 1) + " leads term " + st.term + ".")
+    : "Majority of " + n + " is " + st.quorum + ". " + (stopped ? "Stopped voters still count." : "Neither side has it.");
+  const hid = hidden && !revealed; X.$("ask").hidden = !hid; X.$("ans").hidden = hid;
+
+  X.$("sizes").innerHTML = [3, 4, 5, 6, 7].map(v => '<button class="btn mono" data-n="' + v + '" aria-pressed="' + (v === n) + '">' + v + "</button>").join("");
+  X.$("cut").max = Math.floor(n / 2); X.$("cut").value = k;
+  X.$("cut-out").textContent = k ? k + " | " + (n - k) : "none";
+  X.$("cut").setAttribute("aria-valuetext", X.$("cut-out").textContent);
+  X.$("hide").setAttribute("aria-pressed", hidden);
+}
+function change(fn) { const before = s.leader; fn(); if (before !== null && s.leader !== before) was = before; revealed = false; draw(); }
+function resize(n) { s = Q.create(n); k = 0; was = 0; revealed = false; draw(); }
+X.$("maj").insertAdjacentHTML("beforeend", [3, 4, 5, 6, 7].map(v => "<td>" + Q.quorum(v) + "</td>").join(""));
+X.$("sur").insertAdjacentHTML("beforeend", [3, 4, 5, 6, 7].map(v => "<td>" + Q.tolerates(v) + "</td>").join(""));
+function act(e) { const g = e.target.closest(".v"); if (!g) return; const i = +g.dataset.i; change(() => Q.toggle(s, i)); const again = X.$("c").querySelector('[data-i="' + i + '"]'); if (again) again.focus(); }
+X.$("c").addEventListener("click", act);
+X.$("c").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { act(e); e.preventDefault(); } });
+X.$("sizes").onclick = e => { const b = e.target.closest("button"); if (b) resize(+b.dataset.n); };
+X.$("cut").oninput = e => change(() => { k = +e.target.value; Q.cut(s, k); });
+X.$("reset").onclick = () => resize(s.n);
+X.$("hide").onclick = () => { hidden = !hidden; revealed = false; draw(); };
+X.$("reveal").onclick = () => { revealed = true; draw(); };
+const tog = i => () => { if (i < s.n) change(() => Q.toggle(s, i)); };
+X.keys({ "1": tog(0), "2": tog(1), "3": tog(2), "4": tog(3), "5": tog(4), "6": tog(5), "7": tog(6), r: () => resize(s.n), p: () => X.$("hide").click() });
+X.$("obs").textContent = OBS.text || "";
+X.$("note").textContent = "Modelled: the figure applies the majority rule only. It has no logs or timeouts, and it elects the lowest-numbered voter. A real five-voter Vault cluster (integrated storage) was recorded giving the same answers with 5, 4, 3 and 2 voters running.";
+draw();
+</script>
+</body>
+</html>
